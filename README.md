@@ -1,75 +1,107 @@
-# Alfietz - African Heritage Crafts Marketplace
+# Alfietz - Coming Soon Page
 
-## 🚀 Overview
-Alfietz is a modern Vue 3 + Vite marketplace app designed to connect the world with independent African artisans, tailors, and designers. 
+A minimal, polished "Coming Soon" page for Alfietz with an early-access signup form.
 
-**Core User Types:**
-- **Buyers**: Discover bespoke fashion, add items to their smart cart, and connect directly with master tailors via WhatsApp.
-- **Suppliers/Artisans**: Showcase their heritage crafts, gain "Physical Shop Verified" status, and manage their portfolio and reviews.
+## Project Structure
 
----
-
-## 📖 Developer Documentation
-If you are a new developer joining the project, please read our comprehensive **[Developer Guide & Handover Document](docs/DEVELOPER_GUIDE.md)** first. It contains everything you need to know about the architecture, state management, and the secure database proxy system.
-
-## ✨ Latest Core Features
-- **Smart Shopping Cart**: Buyers can add multiple items. The cart intelligently groups the order by artisan for seamless WhatsApp checkout.
-- **Verified Trust**: "Physical Shop Verified" badges ensure buyers are dealing with authentic, established artisans.
-- **Tribe Reviews**: A robust review system featuring customer photo uploads for real social proof.
-- **High-Performance Search**: Advanced search capabilities spanning products, categories, and artisan profiles with quick-filter chips.
-- **SEO Optimized**: Dynamic Open Graph tags, Twitter Cards, and injected JSON-LD schema ensure artisan portfolios rank highly and share beautifully.
-- **Secure Architecture**: A robust Vercel Serverless Function (`api/db.js`) proxies all database connections to Turso, ensuring API keys are never exposed to the client.
-
-## 🛠️ Setup & Run
-
-1.  **Install dependencies:**
-    ```bash
-    npm install
-    ```
-
-2.  **Environment Variables:**
-    Create a `.env` file in the root directory:
-    ```env
-    VITE_API_URL=/api/db
-    TURSO_URL=libsql://your-database-url.turso.io
-    TURSO_AUTH_TOKEN=your-auth-token
-    RESEND_API_KEY=your-resend-api-key
-    ```
-
-3.  **Initialize the Database:**
-    *(Warning: This drops existing tables and seeds fresh data)*
-    ```bash
-    node scripts/init-db.js
-    ```
-
-4.  **Run the Development Server:**
-    ```bash
-    npm run dev
-    ```
-    *Note: To fully test serverless functions locally, it is recommended to use the Vercel CLI (`vercel dev`).*
-
-## 📁 File Structure Highlights
 ```
-alfietz/
-├── src/
-│   ├── App.vue                # Central hub: routing, state management
-│   ├── db/client.js           # Secure proxy client for API calls
-│   ├── components/
-│   │   ├── auth/              # Complete Auth flows
-│   │   ├── shop/              # Home/Cart/ProductCard/TailorDetails
-│   │   ├── communication/     # Reviews/Chat/Help
-│   │   └── legal/             # Terms/Privacy/Guidelines
-├── api/
-│   └── db.js                  # ⚠️ SECURE BACKEND: Vercel Serverless DB Proxy
-├── docs/
-│   └── DEVELOPER_GUIDE.md     # 📖 Start reading here!
-└── scripts/                   # DB migrations and seeding
+/              ← Entry point (static HTML)
+package.json   ← Dependencies and scripts
+vite.config.js ← Vite config
+vercel.json    ← Vercel hosting config
+README.md      ← This file
+.env.example   ← Environment variables
+api/signup.js  ← Minimal signup endpoint
+public/        ← Static assets
+src/           ← Source files (Vue 3 components)
 ```
 
-## 🔒 Security
-- **API Protection**: The frontend **never** connects directly to Turso. All queries are securely handled by `/api/db`.
-- **Authentication**: JWT/Session token validation is handled securely within the backend proxy before executing queries.
-- **Passwords**: Hashed securely using `bcryptjs` before storage.
+## Getting Started
 
----
-*Built with passion for African Heritage.*
+### 1. Install dependencies
+
+```bash
+npm install
+```
+
+### 2. Run development server
+
+```bash
+npm run dev
+```
+
+The page will be available at `http://localhost:5173/`.
+
+### 3. Build for production
+
+```bash
+npm run build
+```
+
+Output goes to `dist/`.
+
+### 4. Deploy to Vercel
+
+Push to GitHub and deploy, or use the Vercel CLI:
+
+```bash
+vercel
+```
+
+The Vercel configuration in `vercel.json` handles:
+- Redirecting all paths to `/` (except API, assets, favicon, manifest, robots.txt, sitemap)
+- Prerendering the homepage
+- Cache headers for static assets and HTML
+- API route for `/api/signup`
+
+## Signup Endpoint
+
+The `/api/signup` endpoint handles early-access signups:
+
+- **Method**: `POST`
+- **Body**: `{ "email": "user@example.com", "role": "shopper" }`
+- **Rate limit**: 5 submissions per hour per IP
+- **Validation**: Email format validation, role validation (shopper/designer/tailor/other)
+- **Duplicate handling**: Returns `409` with `{ status: "duplicate" }` if email already submitted
+- **Storage**: JSON file at the path specified by `SIGNUP_STORAGE_PATH` env var (defaults to `signups.json` in project root)
+
+### Environment Variables
+
+See `.env.example` for variable names. The only required variable is:
+
+- `SIGNUP_STORAGE_PATH` — path to the JSON file for storing signups
+
+### Signup Results
+
+- `200` `{ status: "success" }` — signup successful
+- `400` — missing or invalid email/role
+- `409` `{ status: "duplicate" }` — email already submitted
+- `429` — too many submissions (rate limited)
+
+## Restoring the Old App
+
+The original Alfietz application is backed up at the `pre-coming-soon` git tag and `backup/pre-coming-soon` branch.
+
+To restore:
+
+```bash
+# List the backup
+git tag
+# → pre-coming-soon
+
+# Restore from tag
+git checkout pre-coming-soon
+
+# Or from branch
+git checkout backup/pre-coming-soon
+```
+
+To push the backup to origin (if needed):
+
+```bash
+git push origin backup/pre-coming-soon pre-coming-soon
+```
+
+## License
+
+See the `LICENSE` file in the project root.

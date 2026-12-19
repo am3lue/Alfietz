@@ -1,0 +1,193 @@
+/* Alfietz Base Styles - Quicksand & Comic Neue */
+@import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap');
+
+/* Comic Neue for accents */
+@import url('https://fonts.googleapis.com/css2?family=Comic+Neue&display=swap');
+
+/* CSS Reset */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  height: 100%;
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior-y: none;
+}
+
+body {
+  background: var(--wood-deep);
+  background-attachment: fixed;
+  font-family: 'Quicksand', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  line-height: 1.4;
+  overflow-x: hidden;
+  width: 100%;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+
+#app {
+  height: 100%;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Safe Area Insets for Modern Mobile Screens */
+.safe-area-bottom { padding-bottom: env(safe-area-inset-bottom); }
+
+/* Buttons */
+.primary-btn {
+  background: linear-gradient(135deg, var(--accent-amber) 0%, #B45309 100%);
+  color: white;
+  border-radius: var(--radius-md);
+  padding: var(--spacing-md);
+  min-height: 2.8rem;
+  font-size: var(--font-base);
+  font-weight: 700;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  box-shadow: 0 0 15px var(--accent-glow);
+  letter-spacing: 0.05rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: 'Quicksand', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.primary-btn:hover {
+  opacity: 0.9;
+  transform: translateY(-1px);
+}
+
+.primary-btn:active {
+  transform: scale(0.96);
+  opacity: 0.9;
+}
+
+/* Icons / SVG */
+.icon-btn, .back-btn {
+  background-color: var(--wood-walnut);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-full);
+  width: 2.8rem;
+  height: 2.8rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.icon-btn:hover, .back-btn:hover {
+  background-color: var(--accent-amber);
+  border-color: var(--accent-amber);
+}
+
+/* Forms */
+.form-container {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+  margin-top: var(--spacing-xl);
+}
+
+.input-group {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.input-group label {
+  font-size: var(--font-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1rem;
+  color: var(--text-muted);
+  margin-left: 0.25rem;
+}
+
+.input-group input {
+  background-color: var(--input-bg);
+  border: 2px solid var(--input-border);
+  border-radius: var(--radius-md);
+  padding: var(--spacing-md) var(--spacing-lg);
+  min-height: 3.5rem;
+  font-size: var(--font-base);
+  color: var(--input-text);
+  transition: all 0.3s ease;
+  font-family: 'Quicksand', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.input-group input::placeholder {
+  color: var(--input-placeholder);
+}
+
+.input-group input:focus {
+  border-color: var(--accent-amber);
+  box-shadow: 0 0 15px var(--accent-glow);
+  outline: none;
+}
+
+/* Utility Classes */
+.tap-active:active {
+  transform: scale(0.96);
+  opacity: 0.9;
+  transition: transform 0.1s ease;
+}
+
+.logo-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: var(--spacing-lg);
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Heading Styles */
+h1, h2, h3 {
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+/* Link Styles */
+a {
+  text-decoration: none;
+  color: inherit;
+  transition: opacity 0.2s;
+}
+
+a:hover {
+  opacity: 0.8;
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0s !important;
+    transition-duration: 0s !important;
+  }
+}
