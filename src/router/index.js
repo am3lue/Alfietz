@@ -1,7 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
 const routes = [
-  { path: '/', redirect: '/home' },
+  { path: '/', component: () => import('../components/ComingSoon.vue'), name: 'coming-soon' },
+  { path: '/home', redirect: '/' },
   { path: '/splash', name: 'splash', component: () => import('../components/layout/Splash.vue') },
   { path: '/login', name: 'login', component: () => import('../components/auth/Login.vue') },
   { path: '/signup', name: 'signup', component: () => import('../components/auth/SignUp.vue') },

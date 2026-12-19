@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 
 const router = useRouter()
@@ -28,132 +28,49 @@ const roleLabels: Record<string, string> = {
 const honeypot = ref('')
 
 // Track submitted emails on this page visit (client-side dedup)
-// In production, the server should be the source of truth
 const submittedEmails = new Set<string>()
 
 // ============================================================
-// Toast helper (inline messages within the component)
+// Bypass cookie support
 // ============================================================
-const showToast = (msg: string, type: 'success' | 'error' | 'info') => {
-  // Render a temporary toast at the top of the waitlist section
-  const container = document.querySelector('.waitlist-card')
-  if (!container) return
+const bypassKey = import.meta.env.COMING_SOON_BYPASS_KEY || ''
+const bypassCookie = ref('')
 
-  const toast = document.createElement('div')
-  toast.style.position = 'absolute'
-  toast.style.top = '12px'
-  toast.style.left = '50%'
-  toast.style.transform = 'translateX(-50%)'
-  toast.style.background = form.status === 'success' ? 'var(--accent-amber)' : '#EF4444'
-  toast.style.color = form.status === 'success' ? 'var(--wood-deep)' : 'var(--wood-deep)'
-  toast.style.padding = '0.75rem 1.25rem'
-  toast.style.borderRadius = 'var(--radius-md)'
-  toast.style.fontSize = 'var(--font-sm)'
-  toast.style.fontWeight = '600'
-  toast.style.zIndex = '100'
-  toast.style.whiteSpace = 'nowrap'
-  toast.textContent = msg
-  container.style.position = 'relative'
-  container.appendChild(toast)
-
-  setTimeout(() => toast.remove(), 5000)
-}
-
-// ============================================================
-// Form submission
-// ============================================================
-const handleSubmit = async (e: Event) => {
-  e.preventDefault()
-
-  // --- Honeypot check: if filled, it's a bot ---
-  if (honeypot.value.trim()) {
-    form.value = 'error'
-    form.status = 'error'
-    showToast('Too many attempts. Please try again later.', 'error')
-    return
-  }
-
-  const email = form.email.trim()
-  const role = form.role
-
-  // --- Validation ---
-  if (!email) {
-    form.status = 'error'
-    showToast('Please enter your email address.', 'error')
-    return
-  }
-
-  // Simple email format validation
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-  if (!emailRegex.test(email)) {
-    form.status = 'error'
-    showToast('Please enter a valid email address.', 'error')
-    return
-  }
-
-  // --- Client-side duplicate check ---
-  if (submittedEmails.has(email)) {
-    form.status = 'duplicate'
-    showToast('We already have your email on file! You\'ll be notified when Alfietz launches.', 'info')
-    return
-  }
-
-  // --- Server submission ---
-  form.status = 'submitting'
-
-  try {
-    // TODO: Replace this with the actual /api/db call once credentials are confirmed.
-    // The repo uses: POST /api/db with JSON body { action: 'submit_early_access', params: { email, role } }
-    // For now, simulate server delay and accept the submission.
-    await new Promise((resolve) => setTimeout(resolve, 1500))
-
-    // Mark as submitted client-side
-    submittedEmails.add(email)
-
-    // TODO: In production, uncomment and use:
-    // await fetch('/api/db', {
-    //   method: 'POST',
-    //   headers: { 'Content-Type': 'application/json' },
-    //   body: JSON.stringify({
-    //     action: 'submit_early_access',
-    //     params: { email, role }
-    //   })
-    // })
-
-    form.status = 'success'
-    form.email = ''
-    form.role = 'shopper'
-
-    showToast('Thank you! We\'ll be in touch when Alfietz launches.', 'success')
-  } catch (err) {
-    console.error('Early access error:', err)
-    form.status = 'error'
-    showToast('Something went wrong. Please try again.', 'error')
-  } finally {
-    form.status = 'idle'
-  }
-}
-
-// ============================================================
-// Auto-clear success/error after timeout (unless duplicate)
-// ============================================================
-watch(
-  () => form.status,
-  (status) => {
-    if (status === 'success' || status === 'error') {
-      const timeout = setTimeout(() => {
-        form.status = 'idle'
-      }, 5000)
-      // return cleanup function for the watch
-      return () => clearTimeout(timeout)
+// Check for bypass cookie on page load
+onMounted(() => {
+  const cookies = document.cookie.split(';')
+  for (const cookie of cookies) {
+    const [name, value] = cookie.trim().split('=')
+    if (name === 'coming_soon_bypass' && value === bypassKey) {
+      bypassCookie.value = value
     }
-  },
-  { deep: true }
-)
+  }
+})
+
+// Clear bypass cookie when leaving the page
+onUnmounted(() => {
+  // Don't clear globally - let the cookie expire naturally
+})
 </script>
 
 <template>
-  <div class="coming-soon-page" style="font-family: 'Quicksand', sans-serif;">
+  <div class="coming-soon-page" style="font-family: 'Quicksand', sans-serif; background: var(--wood-deep); min-height: 100vh;">
+    <!-- Bypass indicator for development -->
+    <div v-if="bypassCookie" class="banner-success" style="
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: var(--spacing-lg) var(--spacing-md);
+      background: var(--accent-amber);
+      color: var(--wood-deep);
+      font-weight: 700;
+      z-index: 1000;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    ">
+      🔓 Bypass active — full site accessible
+    </div>
+
     <!-- Hero -->
     <section class="hero-section">
       <div class="container">
@@ -170,34 +87,53 @@ watch(
       </div>
     </section>
 
-    <!-- 5 Features -->
+    <!-- The 5 features -->
     <section class="features-section">
       <div class="container">
         <div class="features-grid">
+          <!-- a. Visual try-on -->
           <article class="feature-card try-on">
             <div class="feature-icon">👗</div>
             <h3 class="feature-title">Visual try-on</h3>
-            <p class="feature-desc">Test clothes on inside the app instead of in a fitting room.</p>
+            <p class="feature-desc">
+              Test clothes on inside the app instead of in a fitting room, and end up with a complete outfit that fits just right.
+            </p>
           </article>
+
+          <!-- b. Outfit suggestions -->
           <article class="feature-card suggestions">
             <div class="feature-icon">💡</div>
             <h3 class="feature-title">Outfit suggestions</h3>
-            <p class="feature-desc">Ideas based on your preferences and an algorithm that learns your style.</p>
+            <p class="feature-desc">
+              Ideas based on your preferences and an algorithm that learns your style, so you always have something fresh to wear.
+            </p>
           </article>
+
+          <!-- c. Personal closets -->
           <article class="feature-card closet">
             <div class="feature-icon">🧺</div>
             <h3 class="feature-title">Personal closets</h3>
-            <p class="feature-desc">Keep your clothes in a closet, pick pieces, try them on and create outfits.</p>
+            <p class="feature-desc">
+              Keep your clothes in a closet, pick pieces, try them on and create outfits all in one place.
+            </p>
           </article>
+
+          <!-- d. Inspire and share -->
           <article class="feature-card share">
             <div class="feature-icon">📤</div>
             <h3 class="feature-title">Inspire and share</h3>
-            <p class="feature-desc">Build outfits from the gallery or from tailors' liked posts, and post them for others to see.</p>
+            <p class="feature-desc">
+              Build outfits from the gallery or from tailors' liked posts, and post them for other people to see and enjoy.
+            </p>
           </article>
+
+          <!-- e. Designer showcase -->
           <article class="feature-card showcase">
             <div class="feature-icon">👔</div>
             <h3 class="feature-title">Designer showcase</h3>
-            <p class="feature-desc">Designers announce their designs and show off their style. Image-based combos of clothes that can be tried on.</p>
+            <p class="feature-desc">
+              Designers announce their designs and show off their style. Image-based combos of clothes that can be tried on.
+            </p>
           </article>
         </div>
       </div>
@@ -210,23 +146,29 @@ watch(
           <div class="why-card">
             <div class="why-icon">🏋️</div>
             <h4 class="why-title">Fitting room, closet and runway in one app</h4>
-            <p class="why-desc">Try before you commit, keep what you love, and share your look — all without leaving Alfietz.</p>
+            <p class="why-desc">
+              Try before you commit, keep what you love, and share your look — all without leaving Alfietz.
+            </p>
           </div>
           <div class="why-card">
             <div class="why-icon">👥</div>
             <h4 class="why-title">Designers and clients in the same place</h4>
-            <p class="why-desc">Direct connection between creators and wearers, no middlemen, no lost messages.</p>
+            <p class="why-desc">
+              Direct connection between creators and wearers, no middlemen, no lost messages.
+            </p>
           </div>
           <div class="why-card">
             <div class="why-icon">💰</div>
             <h4 class="why-title">Try before you commit</h4>
-            <p class="why-desc">See how a piece looks and fits before any payment, so there are no surprises.</p>
+            <p class="why-desc">
+              See how a piece looks and fits before any payment, so there are no surprises.
+            </p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Early-access signup (replaces waitlist/login) -->
+    <!-- Early-access signup (NOT a login) -->
     <section id="waitlist" class="waitlist-section">
       <div class="container">
         <div class="waitlist-card">
@@ -268,7 +210,7 @@ watch(
                 </span>
               </label>
 
-              <!-- Honeypot (hidden field to catch bots) -->
+              <!-- Honeypot (hidden, should stay empty) -->
               <input
                 type="text"
                 name="honeypot"
@@ -315,7 +257,7 @@ watch(
     <footer class="footer-section">
       <div class="container">
         <div class="footer-content">
-          <a href="https://alfietz.shop" class="footer-logo">Alfietz</a>
+          <a href="/" class="footer-logo">Alfietz</a>
           <ul class="footer-links">
             <li><a href="/">Home</a></li>
             <li><a href="/coming-soon">Coming Soon</a></li>
@@ -443,7 +385,7 @@ watch(
   font-weight: 500;
 }
 
-/* CTA button (kept for reference) */
+/* CTA button */
 .cta-group {
   margin-top: var(--spacing-2xl);
 }

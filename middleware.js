@@ -1,116 +1,111 @@
 import Hashids from 'hashids';
 
 const hashids = new Hashids('alfietz-product-hash', 4);
-const decodeId = (hash) => { const d = hashids.decode(String(hash)); return d.length > 0 ? d[0] : null; };
+const decodeId = (hash) => { const d = hashids.decode(String(hash)); return d.length > 0 ? d[0] : null; }
 
-export const config = {
-  matcher: ['/product/:productId*', '/tailor/:tailorId*', '/@:username'],
-};
+// Environment checks
+const isComingSoonMode = process.env.COMING_SOON_MODE === 'true';
+const bypassKey = process.env.COMING_SOON_BYPASS_KEY || '';
+
+// Parse cookies from request
+function getCookie(name) {
+  const cookieHeader = typeof document !== 'undefined' ? document.cookie : '';
+  const cookies = cookieHeader.split(';');
+  for (const cookie of cookies) {
+    const [cname, cvalue] = cookie.trim().split('=');
+    if (cname === name) return cvalue;
+  }
+  return '';
+}
+
+// Set bypass cookie (called from the Vue app)
+function setBypassCookie(key) {
+  if (key === bypassKey) {
+    document.cookie = `coming_soon_bypass=${key}; path=/; max-age=86400; SameSite=Lax`;
+  }
+}
+
+// Clear bypass cookie
+function clearBypassCookie() {
+  document.cookie = `coming_soon_bypass=; path=/; max-age=0; SameSite=Lax`;
+}
 
 export default async function middleware(req) {
   const url = new URL(req.url);
-  const userAgent = req.headers.get('user-agent') || '';
-  const isBot = /WhatsApp|facebookexternalhit|facebot|Twitterbot|LinkedInBot|Pinterest|Slackbot|TelegramBot|Discordbot|Googlebot|Bingbot|Baiduspider|YandexBot|DuckDuckBot|Slurp|Applebot/i.test(userAgent);
+  const pathname = url.pathname;
 
-  if (isBot) {
-    const pathParts = url.pathname.split('/');
-    let type = pathParts[1];
-    let id = pathParts[2];
+  // If not in coming-soon mode, let everything through
+  if (!isComingSoonMode) {
+    return new Response(null, { headers: { 'x-middleware-next': '1' } });
+  }
 
-    if (type.startsWith('@')) {
-      id = type.substring(1);
-      type = 'tailor-by-username';
-    }
-
-    if (id || type === 'tailor-by-username') {
-      let tursoUrl = process.env.TURSO_URL || '';
-      const tursoToken = process.env.TURSO_AUTH_TOKEN;
-
-      if (tursoUrl.startsWith('libsql://')) {
-        tursoUrl = 'https://' + tursoUrl.slice(9);
-      }
-
-      if (!tursoUrl || !tursoToken) {
-        return new Response(null, { headers: { 'x-middleware-next': '1' } });
-      }
-
-      try {
-        let sql = '';
-        if (type === 'product') {
-          const decoded = decodeId(id);
-          sql = 'SELECT name, description, image, price, status FROM products WHERE id = ' + (Number(decoded ?? id) || 0);
-        } else if (type === 'tailor') {
-          sql = "SELECT first_name || ' ' || last_name as name, gives as description, avatar as image FROM users WHERE id = " + (Number(id) || 0);
-        } else if (type === 'tailor-by-username') {
-          sql = "SELECT first_name || ' ' || last_name as name, gives as description, avatar as image FROM users WHERE username = '" + id.replace(/'/g, "''") + "'";
-        }
-
-        const apiUrl = `${tursoUrl.replace(/\/$/, '')}/v1/execute`;
-        const response = await fetch(apiUrl, {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${tursoToken}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ stmt: { sql } }),
-        });
-
-        if (!response.ok) {
-          return new Response(null, { headers: { 'x-middleware-next': '1' } });
-        }
-
-        const data = await response.json();
-        const cols = data?.result?.cols || [];
-        const rows = data?.result?.rows || [];
-        const row = rows[0] || [];
-
-        if (row.length) {
-          const item = Object.fromEntries(cols.map((c, i) => [c.name, row[i]?.value ?? '']));
-
-          const title = `Alfietz - ${item.name || 'Heritage Craft'}`;
-          const description = item.description || 'Discover authentic African heritage craftsmanship.';
-          const image = item.image || 'https://alfietz.shop/og-image.png';
-          const ogType = type === 'product' ? 'product' : 'website';
-          const priceTags = type === 'product' && item.price
-            ? `\n                  <meta property="product:price:amount" content="${item.price}" />\n                  <meta property="product:price:currency" content="TZS" />`
-            : '';
-
-          return new Response(
-            `<!DOCTYPE html>
-            <html>
-              <head>
-                 <title>${title}</title>
-                <meta name="description" content="${description}" />
-                <meta property="og:title" content="${title}" />
-                <meta property="og:description" content="${description}" />
-                <meta property="og:image" content="${image}" />
-                <meta property="og:url" content="${url.href}" />
-                <meta property="og:type" content="${ogType}" />${priceTags}
-                <meta name="twitter:card" content="summary_large_image" />
-                <meta name="twitter:title" content="${title}" />
-                <meta name="twitter:description" content="${description}" />
-                <meta name="twitter:image" content="${image}" />
-              </head>
-              <body>
-                <p>Redirecting to Alfietz Heritage...</p>
-                <script>window.location.href = '${url.href}';</script>
-              </body>
-            </html>`,
-            {
-              headers: {
-                'Content-Type': 'text/html',
-                'Cache-Control': 'no-cache, no-store, must-revalidate',
-              },
-            }
-          );
-        }
-      } catch (e) {
-        console.error('Edge Middleware Error:', e);
-      }
+  // Check for bypass cookie (server-side we can't use document, but client-side the middleware
+  // will be called on each request. For initial load, the Vue app sets the cookie.)
+  // Actually, on Vercel edge, we need to parse cookies from the request header
+  let reqCookie = req.headers.get('cookie') || '';
+  let hasBypass = false;
+  const cookies = reqCookie.split(';');
+  for (const cookie of cookies) {
+    const [cname, cvalue] = cookie.trim().split('=');
+    if (cname === 'coming_soon_bypass' && cvalue === bypassKey) {
+      hasBypass = true;
+      break;
     }
   }
 
+  // If bypass is active, allow access
+  if (hasBypass) {
+    return new Response(null, { headers: { 'x-middleware-next': '1' } });
+  }
+
+  // --- LOCKDOWN MODE ---
+
+  // Paths that must remain accessible even in lockdown
+  const allowedPaths = [
+    '/',                                          // Home / coming-soon page
+    '/api/db',                                    // API endpoint
+    '/favicon.ico',                               // Favicon
+    '/manifest.json',                             // Web app manifest
+    '/robots.txt',                                // Robots.txt
+    '/sitemap.xml',                               // Sitemap
+    '/assets/',                                   // Static assets
+    '/public/',                                   // Public directory
+    '/sw.js',                                     // Service worker
+    '/@vite/',                                    // Vite internals
+    '/node_modules/',                             // Node modules
+    '/coming-soon',                               // Explicit coming-soon route
+  ];
+
+  // Check if the path is in the allowed list (exact match or prefix match)
+  const isAllowedPath = allowedPaths.some(allowed => {
+    if (pathname === allowed) return true;
+    if (allowed.endsWith('/*')) {
+      const prefix = allowed.slice(0, -1);
+      return pathname.startsWith(prefix);
+    }
+    return false;
+  });
+
+  if (isAllowedPath) {
+    // For /api/db, only allow POST method; redirect others to /
+    if (pathname === '/api/db' && req.method !== 'POST') {
+      return new Response(null, {
+        status: 301,
+        headers: {
+          'Location': '/',
+          'x-middleware-next': '1'
+        }
+      });
+    }
+    return new Response(null, { headers: { 'x-middleware-next': '1' } });
+  }
+
+  // Redirect all other paths to the home route ("/") with 301
   return new Response(null, {
-    headers: { 'x-middleware-next': '1' },
+    status: 301,
+    headers: {
+      'Location': '/',
+      'x-middleware-next': '1'
+    }
   });
 }
