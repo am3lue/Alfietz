@@ -9,6 +9,7 @@ import { db } from '../../db/client'
 import { useImageLoader } from '../../composables/useImageLoader'
 import { useSeo } from '../../composables/useSeo'
 import { useRoute } from 'vue-router'
+import StudioCompleteness from '../profile/StudioCompleteness.vue'
 
 const { updateSeo } = useSeo()
 
@@ -46,6 +47,13 @@ const activeFilter = ref('all') // 'all', 'process', 'fabrics'
 const tailorStats = ref({
   likes: 0,
   clients: 0
+})
+const studioCompleteness = ref({
+  score: 0,
+  checks: [],
+  isStudio: false,
+  projectCount: 0,
+  userType: '',
 })
 const sellerData = ref({ ...props.seller })
 
@@ -210,6 +218,24 @@ const saveAllChanges = async () => {
   }
 }
 
+const claimStudio = async () => {
+  try {
+    const res = await db.runAction('claim_studio', {})
+    if (res.success) {
+      studioCompleteness.value.isStudio = true
+      sellerData.value.user_type = 'supplier'
+      alert("Your Studio is live! You can now add projects and manage your portfolio.")
+    }
+  } catch (e) {
+    console.error("Failed to claim studio:", e)
+    alert("Failed to claim your studio. Please try again.")
+  }
+}
+
+const openStudioEditor = () => {
+  window.location.href = '/studio/editor'
+}
+
 const cancelChanges = () => {
   initializeDraft()
 }
@@ -342,6 +368,22 @@ const loadTailorData = async () => {
     if (data.stats) {
       tailorStats.value.likes = data.stats.total_likes || 0
       tailorStats.value.clients = data.stats.total_clients || 0
+    }
+
+    // Fetch studio completeness
+    try {
+      const compRes = await db.runAction('get_studio_completeness', {
+        designerId: s.id,
+      })
+      studioCompleteness.value = {
+        score: compRes.completeness || 0,
+        checks: compRes.checks || [],
+        isStudio: compRes.isStudio || false,
+        projectCount: compRes.projectCount || 0,
+        userType: compRes.userType || '',
+      }
+    } catch (e) {
+      console.error('Failed to fetch studio completeness:', e)
     }
 
     reviews.value = data.reviews.map(r => ({
@@ -573,6 +615,25 @@ const makeCall = () => {
               <p class="text-alfie-accent tracking-[0.2em] text-sm uppercase font-bold">
                 {{ (sellerData.is_verified || sellerData.isVerified) ? '100+ Heritage Projects Served • ' : '' }}Master Tailor • Heritage Artisan
               </p>
+          
+          <!-- Studio completeness meter (owner only) -->
+          <div v-if="isOwner" class="mt-8">
+            <StudioCompleteness
+              :completeness="studioCompleteness.score"
+              :checks="studioCompleteness.checks"
+              :isStudio="studioCompleteness.isStudio"
+              :projectCount="studioCompleteness.projectCount"
+              :userType="studioCompleteness.userType"
+              @claim-studio="claimStudio"
+              @add-project="openStudioEditor"
+            />
+          </div>
+          <div v-else-if="!studioCompleteness.isStudio && studioCompleteness.score > 0" class="mt-8 text-center">
+            <p class="text-gray-500 text-xs uppercase tracking-wider">
+              Studio completeness: {{ studioCompleteness.score }}%
+            </p>
+          </div>
+          
           </div>
       </div>
 

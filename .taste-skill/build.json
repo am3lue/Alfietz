@@ -1,0 +1,11 @@
+{
+ "page": "dist/index.html",
+ "url": null,
+ "root": "dist",
+ "kind": "product",
+ "category": "African heritage crafts and bespoke fashion marketplace",
+ "primary": "Order via WhatsApp",
+ "rounds": 3,
+ "start": "2026-12-19T00:13:55.043Z",
+ "by": "gate.mjs --start"
+}

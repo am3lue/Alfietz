@@ -1,269 +1,217 @@
-import { createClient } from "@libsql/client"
-import * as dotenv from 'dotenv'
-import bcrypt from 'bcryptjs'
-import path from 'path'
-import { fileURLToPath } from 'url'
-import fs from 'fs'
+/**
+ * scripts/init-db.js
+ * One-time database schema initialization for Alfietz.
+ *
+ * Run this once before deploying (or on a fresh database).
+ * Safe to run multiple times — uses CREATE TABLE IF NOT EXISTS.
+ *
+ * Usage:
+ *   TURSO_URL=... TURSO_AUTH_TOKEN=... node scripts/init-db.js
+ *   # or with .env:
+ *   node scripts/init-db.js
+ *
+ * SAFETY: Refuses to run against production Turso URLs unless
+ * ALLOW_PRODUCTION_INIT=1 is explicitly set.
+ */
 
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = path.dirname(__filename)
-const projectRoot = path.resolve(__dirname, '..')
+import dotenv from 'dotenv';
+import { fileURLToPath } from 'url';
+import path from 'path';
 
-// Load env vars from project root
-const envPath = path.resolve(projectRoot, '.env')
-const envLocalPath = path.resolve(projectRoot, '.env.local')
-if (fs.existsSync(envLocalPath)) dotenv.config({ path: envLocalPath })
-if (fs.existsSync(envPath)) dotenv.config({ path: envPath })
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const projectRoot = path.resolve(__dirname, '..');
 
-const url = process.env.TURSO_URL || process.env.VITE_TURSO_URL || 'file:local.db'
-const authToken = process.env.TURSO_AUTH_TOKEN || process.env.VITE_TURSO_AUTH_TOKEN
+dotenv.config({ path: path.resolve(projectRoot, '.env') });
+dotenv.config({ path: path.resolve(projectRoot, '.env.local') });
 
-const client = createClient({
-  url,
-  ...(url.startsWith('file:') ? {} : { authToken }),
-})
+const TURSO_URL = (process.env.TURSO_URL || process.env.VITE_TURSO_URL || 'file:local.db').trim();
+const TURSO_TOKEN = (process.env.TURSO_AUTH_TOKEN || process.env.VITE_TURSO_AUTH_TOKEN || '').trim();
 
-const sanitize = (val) => typeof val === 'bigint' ? val.toString() : val
+const needsToken = !TURSO_URL.startsWith('file:');
 
-const mapRows = (result) => {
-  return result.rows.map(row => {
-    const obj = {}
-    result.columns.forEach((col, i) => { obj[col] = sanitize(row[i]) })
-    return obj
-  })
+// Safety: refuse to run against production unless explicitly allowed
+const isProduction = TURSO_URL.includes('turso.io') && !TURSO_URL.includes('localhost');
+if (isProduction && process.env.ALLOW_PRODUCTION_INIT !== '1') {
+  console.error(
+    '❌ Refusing to initialize schema on a production Turso database.\n' +
+    '   If you really intend to run this on production, set ALLOW_PRODUCTION_INIT=1'
+  );
+  process.exit(1);
 }
 
-async function seed() {
-  console.log("Seeding Alfietz database...")
-  console.log(`Database: ${url}`)
+if (needsToken && !TURSO_TOKEN) {
+  console.error('❌ ERROR: TURSO_AUTH_TOKEN is required for remote databases');
+  process.exit(1);
+}
 
-  try {
-    // ── Clear existing data ──
-    await client.execute("DELETE FROM app_reviews")
-    await client.execute("DELETE FROM notifications")
-    await client.execute("DELETE FROM feedback")
-    await client.execute("DELETE FROM reviews")
-    await client.execute("DELETE FROM favorites")
-    await client.execute("DELETE FROM products")
-    await client.execute("DELETE FROM categories")
-    await client.execute("DELETE FROM tailor_profiles")
-    await client.execute("DELETE FROM login_history")
-    await client.execute("DELETE FROM messages")
-    await client.execute("DELETE FROM orders")
-    await client.execute("DELETE FROM negotiations")
-    await client.execute("DELETE FROM verification_codes")
-    await client.execute("DELETE FROM session_tokens")
-    await client.execute("DELETE FROM rate_limits")
-    await client.execute("DELETE FROM users")
+const dbUrl = TURSO_URL.replace(/^[a-z][a-z0-9+.-]*:\/\//, '');
 
-    console.log("Cleared existing data.")
+async function execute(sql, args = []) {
+  const typedArgs = args.map(a => {
+    if (a == null) return { type: "null", value: null };
+    if (typeof a === "number" || typeof a === "bigint") return { type: "integer", value: String(a) };
+    return { type: "text", value: String(a) };
+  });
 
-    // ── Users ──
-    const hashedPass = await bcrypt.hash('password123', 10)
-
-    const defaultAvatar = (name) => `https://i.pravatar.cc/300?u=${name}&bg=2A1810`
-
-    await client.execute({
-      sql: `INSERT INTO users (id, username, first_name, last_name, email, password, whatsapp, avatar, user_type, needs, gives, theme, is_verified, profile_views)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      args: ['guest', 'johnabram', 'John', 'Abram', 'johnabram@gmail.com', hashedPass,
-             '+255700000000', defaultAvatar('johnabram'), 'buyer', '', '', 'dark', 0, 0]
+  const response = await fetch(`https://${dbUrl}/v2/pipeline`, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${TURSO_TOKEN}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      requests: [{ type: 'execute', stmt: { sql, args: typedArgs } }]
     })
+  });
 
-    const suppliers = [
-      { id: 's_amina',  username: 'amina',    firstName: 'Amina',    lastName: 'Oladipo',    email: 'amina@alfietz.shop',  specialty: 'Ankara Specialist',    bio: 'Amina is a 3rd generation tailor from Lagos, specializing in modern Ankara silhouettes that honor traditional motifs.',            rating: 4.9, is_verified: 1, profile_views: 1200 },
-      { id: 's_kofi',   username: 'kofi',     firstName: 'Kofi',     lastName: 'Asante',     email: 'kofi@alfietz.shop',   specialty: 'Kente Royal Wear',     bio: 'Master weaver Kofi brings the spirit of Ashanti royalty to every garment, using hand-loomed Kente from his home village.',              rating: 4.8, is_verified: 1, profile_views: 980 },
-      { id: 's_zahara', username: 'zahara',   firstName: 'Zahara',   lastName: 'Nkosi',      email: 'zahara@alfietz.shop', specialty: 'Maasai Beadwork',     bio: 'A collective of Maasai women artisans led by Zahara, preserving the ancient art of beadwork through sustainable fashion.',            rating: 5.0, is_verified: 0, profile_views: 1500 },
-      { id: 's_moussa', username: 'moussa',   firstName: 'Moussa',   lastName: 'Diallo',     email: 'moussa@alfietz.shop',  specialty: 'Agbada Master',       bio: 'Moussa is renowned for his grand Agbada robes, blending silk and cotton with intricate embroidery that tells a story.',               rating: 4.7, is_verified: 1, profile_views: 850 },
-      { id: 's_elena',  username: 'elena',    firstName: 'Elena',    lastName: 'Okafor',     email: 'elena@alfietz.shop',   specialty: 'Modern Dashiki',      bio: 'Elena redefines the Dashiki for the urban youth, focusing on bold colors and contemporary fits.',                                      rating: 4.5, is_verified: 0, profile_views: 600 },
-      { id: 's_juma',   username: 'juma',     firstName: 'Juma',     lastName: 'Mkamba',     email: 'juma@alfietz.shop',    specialty: 'Tribal Footwear',     bio: 'Juma crafts durable, stylish leather sandals inspired by nomadic footwear from the Sahel region.',                                    rating: 4.2, is_verified: 0, profile_views: 400 },
-      { id: 's_sara',   username: 'sara',     firstName: 'Sara',     lastName: 'Mensah',     email: 'sara@alfietz.shop',    specialty: 'Casual Heritage Wear', bio: 'Sara provides high-quality everyday wear with a touch of African textile influence.',                                                rating: 3.8, is_verified: 0, profile_views: 150 },
-      { id: 's_kwame',  username: 'kwame',    firstName: 'Kwame',    lastName: 'Boateng',    email: 'kwame@alfietz.shop',   specialty: 'Bespoke Tailoring',   bio: 'Kwame is an emerging designer exploring bold new silhouettes with recycled African wax prints.',                                      rating: 0.0, is_verified: 0, profile_views: 50 },
-    ]
-
-    for (const s of suppliers) {
-      await client.execute({
-        sql: `INSERT INTO users (id, username, first_name, last_name, email, password, whatsapp, avatar, user_type, needs, gives, theme, is_verified, profile_views)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        args: [s.id, s.username, s.firstName, s.lastName, s.email, hashedPass,
-               '+2557' + Math.floor(10000000 + Math.random() * 90000000),
-               defaultAvatar(s.username), 'supplier', '', s.bio, 'dark', s.is_verified, s.profile_views]
-      })
-
-      // Tailor profile with case study and services
-      const defaultServices = JSON.stringify([
-        { id: 1, name: "Bespoke Tailoring", price: "From $50", desc: "Custom made-to-measure garments designed specifically for your body and style." },
-        { id: 2, name: "Heritage Restoration", price: "From $30", desc: "Specialized care and repair for traditional textiles like Kente, Ankara, and Maasai beadwork." },
-        { id: 3, name: "Precision Fitting", price: "Hourly Rate", desc: "Hardware-level adjustments and tailoring to your existing wardrobe." }
-      ])
-      const defaultContacts = JSON.stringify([
-        { id: 1, type: 'whatsapp', label: 'WhatsApp', value: '+2557' + Math.floor(10000000 + Math.random() * 90000000), isDefault: true },
-        { id: 2, type: 'email', label: 'Email', value: s.email, isDefault: true }
-      ])
-
-      await client.execute({
-        sql: `INSERT INTO tailor_profiles (user_id, quirk, case_study_title, case_study_quote, case_study_challenge, case_study_execution, case_study_result, case_study_image, services_json, contacts_json)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        args: [
-          s.id,
-          `"Every piece I create carries a piece of my ancestors' wisdom." — ${s.firstName}`,
-          `The ${s.specialty} Collection`,
-          `"A masterpiece that bridges tradition and modernity."`,
-          `Sourcing authentic materials while keeping costs accessible for the modern buyer.`,
-          `Partnered with local weaving cooperatives to ethically source hand-loomed textiles.`,
-          `A critically acclaimed collection that sold out within 48 hours of launch.`,
-          `https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=800&q=80`,
-          defaultServices,
-          defaultContacts
-        ]
-      })
-    }
-
-    console.log(`Created ${suppliers.length + 1} users.`)
-
-    // ── Categories ──
-    const categoryNames = [
-      'Ankara Essence', 'Kente Royal', 'Modern Dashiki', 'Maasai Beads',
-      'Traditional Wedding', 'Heritage Headwear', 'Tribal Footwear', 'Agbada Collection',
-      'Normal Clothes'
-    ]
-    for (const name of categoryNames) {
-      await client.execute({
-        sql: "INSERT INTO categories (name, count) VALUES (?, ?)",
-        args: [name, Math.floor(Math.random() * 200)]
-      })
-    }
-    console.log(`Created ${categoryNames.length} categories.`)
-
-    // ── Products ──
-    const productImages = [
-      'https://images.unsplash.com/photo-1598300042247-d088f8ab3a91?q=80&w=800&auto=format',
-      'https://images.unsplash.com/photo-1544441893-675973e31985?q=80&w=800&auto=format',
-      'https://images.unsplash.com/photo-1584917865442-de89df76afd3?q=80&w=800&auto=format',
-      'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?q=80&w=800&auto=format',
-      'https://images.unsplash.com/photo-1556905055-8f358a7a47b2?q=80&w=800&auto=format',
-      'https://images.unsplash.com/photo-1592078615290-033ee584e267?q=80&w=800&auto=format',
-      'https://images.unsplash.com/photo-1564257631407-4deb1f99d992?q=80&w=800&auto=format',
-    ]
-
-    const products = [
-      { name: 'Royal Kente Blazer',         price: '$145.00', category: 'Kente Royal',         likes: 45,  owner: 's_kofi' },
-      { name: 'Ankara Infinity Dress',      price: '$95.00',  category: 'Ankara Essence',      likes: 82,  owner: 's_amina' },
-      { name: 'Tribal Print Kaftan',        price: '$110.00', category: 'Modern Dashiki',      likes: 31,  owner: 's_elena' },
-      { name: 'Heritage Gold Headwrap',     price: '$45.00',  category: 'Heritage Headwear',    likes: 120, owner: 's_amina' },
-      { name: 'Bogolan Mudcloth Vest',      price: '$75.00',  category: 'Ankara Essence',       likes: 64,  owner: 's_kofi' },
-      { name: 'Zulu Beaded Sandals',        price: '$55.00',  category: 'Tribal Footwear',      likes: 28,  owner: 's_juma' },
-      { name: 'Maasai Warrior Shuka',       price: '$60.00',  category: 'Maasai Beads',         likes: 95,  owner: 's_zahara' },
-      { name: 'Agbada Grand Robe',          price: '$250.00', category: 'Agbada Collection',    likes: 15,  owner: 's_moussa' },
-      { name: 'Adire Indigo Wrap Dress',    price: '$80.00',  category: 'Traditional Wedding',  likes: 53,  owner: 's_elena' },
-      { name: 'Kente Graduation Stole',     price: '$35.00',  category: 'Kente Royal',          likes: 210, owner: 's_kofi' },
-      { name: 'Heritage Cotton T-Shirt',    price: '$25.00',  category: 'Normal Clothes',       likes: 12,  owner: 's_sara' },
-      { name: 'Classic Denim Jeans',        price: '$45.00',  category: 'Normal Clothes',       likes: 8,   owner: 's_sara' },
-      { name: 'Ankara Summer Dress',        price: '$35.00',  category: 'Normal Clothes',       likes: 22,  owner: 's_elena' },
-      { name: 'Lightweight Bomber Jacket',  price: '$65.00',  category: 'Normal Clothes',       likes: 14,  owner: 's_kwame' },
-      { name: 'Kente Silk Tie',             price: '$29.00',  category: 'Kente Royal',          likes: 67,  owner: 's_kofi' },
-      { name: 'Maasai Beaded Necklace',     price: '$38.00',  category: 'Maasai Beads',         likes: 44,  owner: 's_zahara' },
-      { name: 'Ankara Flip Flops',          price: '$22.00',  category: 'Tribal Footwear',      likes: 19,  owner: 's_juma' },
-      { name: 'Dashiki Hoodie',             price: '$89.00',  category: 'Modern Dashiki',       likes: 73,  owner: 's_elena' },
-    ]
-
-    for (let i = 0; i < products.length; i++) {
-      const p = products[i]
-      const catRes = await client.execute({
-        sql: "SELECT id FROM categories WHERE name = ?",
-        args: [p.category]
-      })
-      if (catRes.rows.length === 0) {
-        console.warn(`  Skipping ${p.name}: category "${p.category}" not found`)
-        continue
-      }
-      const categoryId = sanitize(catRes.rows[0].id)
-      const image = productImages[i % productImages.length]
-
-      await client.execute({
-        sql: `INSERT INTO products (name, price, description, material, image, category_id, likes_count, owner_id, status)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        args: [
-          p.name, p.price,
-          `Exquisite ${p.name} handcrafted with premium African textiles. Each piece tells a unique story of heritage and craftsmanship.`,
-          'Premium African Textile', image, categoryId, p.likes, p.owner, 'In Stock'
-        ]
-      })
-    }
-    console.log(`Created ${products.length} products.`)
-
-    // ── Reviews ──
-    const reviewTexts = [
-      "Absolutely love this piece! The quality is amazing and the craftsmanship is unparalleled.",
-      "Beautiful craftsmanship. Worth every cent. The attention to detail is remarkable.",
-      "Fits perfectly and the colors are so vibrant! Will definitely order again.",
-      "Great service and fast delivery. Highly recommend this artisan.",
-      "The material feels so premium. I'm impressed by the authenticity of the design.",
-      "A true masterpiece of heritage fashion. I receive compliments everywhere I go.",
-      "The tailor understood exactly what I wanted. The custom fit is perfect.",
-    ]
-    const allProds = await client.execute("SELECT id FROM products")
-    for (let i = 0; i < Math.min(allProds.rows.length, 8); i++) {
-      const productId = sanitize(allProds.rows[i].id)
-      const rating = 4 + Math.floor(Math.random() * 2)
-      const text = reviewTexts[Math.floor(Math.random() * reviewTexts.length)]
-      await client.execute({
-        sql: "INSERT INTO reviews (product_id, user_id, rating, text) VALUES (?, ?, ?, ?)",
-        args: [productId, 'guest', rating, text]
-      })
-    }
-    console.log("Created reviews.")
-
-    // ── App Reviews ──
-    const appReviewTexts = [
-      "This app makes it so easy to find authentic heritage pieces! The connection with artisans is seamless.",
-      "The interface is beautiful and intuitive. Love the wood theme and the heritage aesthetic.",
-      "Great platform for connecting with skilled artisans directly without middlemen.",
-      "Alfie is the future of African fashion digital marketplaces! So proud to be part of this community.",
-      "The WhatsApp integration makes ordering so convenient. I've already placed three orders!"
-    ]
-    for (const text of appReviewTexts) {
-      await client.execute({
-        sql: "INSERT INTO app_reviews (user_id, rating, text) VALUES (?, ?, ?)",
-        args: ['guest', 5, text]
-      })
-    }
-    console.log("Created app reviews.")
-
-    // ── Notifications ──
-    const notifications = [
-      'A master tailor is ready for your Maasai Beads order',
-      'New Kente Royal collection just dropped!',
-      'Your Ankara Infinity Dress has been shipped',
-      '✨ New trend: Agbada Grand Robe is trending this week',
-      'Kofi Designs has responded to your inquiry'
-    ]
-    for (const msg of notifications) {
-      await client.execute({
-        sql: "INSERT INTO notifications (user_id, message) VALUES (?, ?)",
-        args: ['guest', msg]
-      })
-    }
-    console.log("Created notifications.")
-
-    // ── Favorites ──
-    const favProds = await client.execute("SELECT id FROM products ORDER BY likes_count DESC LIMIT 3")
-    for (const row of favProds.rows) {
-      await client.execute({
-        sql: "INSERT OR IGNORE INTO favorites (user_id, product_id) VALUES (?, ?)",
-        args: ['guest', sanitize(row.id)]
-      })
-    }
-    console.log("Created favorites.")
-
-    console.log("\n✓ Database seeded successfully!")
-    console.log("  Login: johnabram@gmail.com / password123")
-    console.log("  Supplier logins (any): e.g. amina@alfietz.shop / password123")
-
-  } catch (e) {
-    console.error("Error seeding database:", e)
-    process.exit(1)
+  if (!response.ok) {
+    throw new Error(`DB HTTP ${response.status}: ${await response.text()}`);
   }
+
+  const data = await response.json();
+  const result = data.results?.[0]?.response?.result;
+  if (!result) {
+    // libSQL returns errors at results[0].error, not results[0].response.error
+    const err = data.results?.[0]?.error ?? data.results?.[0]?.response?.error;
+    throw new Error(err?.message || 'Unknown database error');
+  }
+
+  return result;
 }
 
-seed()
+const SCHEMA_STATEMENTS = [
+  // --- Core tables ---
+  `CREATE TABLE IF NOT EXISTS users (
+    id TEXT PRIMARY KEY,
+    username TEXT UNIQUE,
+    first_name TEXT,
+    last_name TEXT,
+    email TEXT UNIQUE,
+    password TEXT,
+    whatsapp TEXT,
+    avatar TEXT,
+    user_type TEXT DEFAULT 'buyer',
+    needs TEXT,
+    gives TEXT,
+    theme TEXT DEFAULT 'dark',
+    profile_views INTEGER DEFAULT 0
+  )`,
+  `CREATE TABLE IF NOT EXISTS rate_limits (key TEXT PRIMARY KEY, count INTEGER, expires_at INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS verification_codes (email TEXT PRIMARY KEY, code TEXT, expires_at INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS session_tokens (token TEXT PRIMARY KEY, user_id TEXT, expires_at INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS tailor_profiles (
+    user_id TEXT PRIMARY KEY,
+    quirk TEXT,
+    case_study_title TEXT,
+    case_study_quote TEXT,
+    case_study_challenge TEXT,
+    case_study_execution TEXT,
+    case_study_result TEXT,
+    case_study_image TEXT,
+    services_json TEXT,
+    contacts_json TEXT,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  )`,
+  `CREATE TABLE IF NOT EXISTS login_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id TEXT,
+    ip_address TEXT,
+    user_agent TEXT,
+    device_name TEXT,
+    city TEXT,
+    region TEXT,
+    country TEXT,
+    latitude TEXT,
+    longitude TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  )`,
+  `CREATE TABLE IF NOT EXISTS categories (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE, count INTEGER DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS products (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT,
+    price TEXT,
+    description TEXT,
+    material TEXT,
+    image TEXT,
+    category_id INTEGER,
+    likes_count INTEGER DEFAULT 0,
+    owner_id TEXT,
+    status TEXT DEFAULT 'In Stock',
+    variants_json TEXT,
+    gallery_json TEXT,
+    created_at DATETIME,
+    FOREIGN KEY(category_id) REFERENCES categories(id),
+    FOREIGN KEY(owner_id) REFERENCES users(id)
+  )`,
+  `CREATE TABLE IF NOT EXISTS favorites (user_id TEXT, product_id INTEGER, PRIMARY KEY (user_id, product_id))`,
+  `CREATE TABLE IF NOT EXISTS reviews (id INTEGER PRIMARY KEY AUTOINCREMENT, product_id INTEGER, user_id TEXT, rating INTEGER, text TEXT, image TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)`,
+  `CREATE TABLE IF NOT EXISTS app_reviews (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, rating INTEGER, text TEXT, image TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)`,
+  `CREATE TABLE IF NOT EXISTS notifications (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, message TEXT, is_unread BOOLEAN DEFAULT 1, type TEXT, target_id TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)`,
+  `CREATE TABLE IF NOT EXISTS feedback (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, message TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)`,
+  `CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, sender_id TEXT, receiver_id TEXT, content TEXT, is_read BOOLEAN DEFAULT 0, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)`,
+  `CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY, item_name TEXT, customer_id TEXT, tailor_id TEXT, price TEXT, status TEXT DEFAULT 'Pending', size TEXT, color TEXT, notes TEXT, image TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)`,
+  `CREATE TABLE IF NOT EXISTS negotiations (id TEXT PRIMARY KEY, item_name TEXT, customer_id TEXT, tailor_id TEXT, proposed_price TEXT, status TEXT DEFAULT 'Awaiting Reply', size TEXT, color TEXT, notes TEXT, image TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)`,
+
+  // --- Migration columns (safe to re-run) ---
+  `ALTER TABLE users ADD COLUMN is_verified BOOLEAN DEFAULT 0`,
+  `ALTER TABLE users ADD COLUMN last_city TEXT`,
+  `ALTER TABLE users ADD COLUMN last_country TEXT`,
+  `ALTER TABLE users ADD COLUMN last_lat TEXT`,
+  `ALTER TABLE users ADD COLUMN last_long TEXT`,
+  `ALTER TABLE users ADD COLUMN profile_views INTEGER DEFAULT 0`,
+  `ALTER TABLE reviews ADD COLUMN image TEXT`,
+  `ALTER TABLE notifications ADD COLUMN type TEXT`,
+  `ALTER TABLE notifications ADD COLUMN target_id TEXT`,
+  `ALTER TABLE products ADD COLUMN created_at DATETIME`,
+  `ALTER TABLE products ADD COLUMN variants_json TEXT`,
+  `ALTER TABLE products ADD COLUMN tags_json TEXT`,
+  `CREATE TABLE IF NOT EXISTS product_tags (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    product_id INTEGER NOT NULL,
+    tag TEXT NOT NULL,
+    category TEXT NOT NULL DEFAULT 'style',
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(product_id, tag),
+    FOREIGN KEY(product_id) REFERENCES products(id) ON DELETE CASCADE
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_products_tags_json ON products(tags_json)`,
+  `CREATE INDEX IF NOT EXISTS idx_product_tags_product ON product_tags(product_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_product_tags_tag ON product_tags(tag)`,
+  `CREATE INDEX IF NOT EXISTS idx_product_tags_category ON product_tags(category)`,
+];
+
+async function main() {
+  console.log(`🗄 Initializing Alfietz database schema...\n   Target: ${TURSO_URL.startsWith('file:') ? 'local SQLite' : TURSO_URL}\n`);
+
+  let success = 0;
+  let skipped = 0;
+  let failed = 0;
+
+  for (const sql of SCHEMA_STATEMENTS) {
+    const label = sql.split('\n')[0].trim().substring(0, 70);
+    try {
+      await execute(sql);
+      console.log(`  ✓ ${label}...`);
+      success++;
+    } catch (e) {
+      const msg = e.message.toLowerCase();
+      if (msg.includes('duplicate column') || msg.includes('already exists') || msg.includes('exists')) {
+        console.log(`  ⚠ ${label}... (already exists, skipping)`);
+        skipped++;
+      } else {
+        console.error(`  ✗ ${label}...`);
+        console.error(`     ${e.message}`);
+        failed++;
+      }
+    }
+  }
+
+  console.log(`\n✅ Schema initialization complete: ${success} applied, ${skipped} skipped, ${failed} failed`);
+  if (failed > 0) process.exit(1);
+}
+
+main().catch(e => {
+  console.error('❌ Schema initialization failed:', e.message);
+  process.exit(1);
+});

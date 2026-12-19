@@ -90,7 +90,8 @@ const cartByTailor = computed(() => {
             <div class="item-info" @click="$emit('go-details', item)">
               <h4 class="item-name">{{ item.name }}</h4>
               <span class="item-price">{{ item.price }}</span>
-              <div v-if="item.selectedSize || item.selectedColor" class="item-variants">
+              <div v-if="item.selectedFabric || item.selectedSize || item.selectedColor" class="item-variants">
+                <span v-if="item.selectedFabric">Fabric: {{ item.selectedFabric }}</span>
                 <span v-if="item.selectedSize">Size: {{ item.selectedSize }}</span>
                 <span v-if="item.selectedColor">Color: {{ item.selectedColor }}</span>
               </div>

@@ -10,9 +10,10 @@ export function useSocket() {
     if (socket.value?.connected) return
 
     const url = import.meta.env.VITE_SOCKET_URL || ''
+    const token = localStorage.getItem('alfie_app_auth_token')
     socket.value = io(url, {
       transports: ['websocket'],
-      query: { userId },
+      query: { userId, token },
       autoConnect: true,
       reconnection: true,
       reconnectionDelay: 2000,

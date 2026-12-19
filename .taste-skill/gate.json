@@ -1,0 +1,636 @@
+{
+ "start": "2026-12-19T00:13:55.043Z",
+ "round": 1,
+ "idle": 0,
+ "errors": 0,
+ "status": "fail",
+ "history": [
+  {
+   "at": "2026-12-19T00:15:43.061Z",
+   "mode": "manual",
+   "status": "fail",
+   "fails": 16,
+   "round": 1,
+   "reused": false,
+   "stopHookActive": false
+  }
+ ],
+ "max": 3,
+ "marker": {
+  "page": "dist/index.html",
+  "url": null,
+  "root": "dist",
+  "kind": "product",
+  "category": "African heritage crafts and bespoke fashion marketplace",
+  "primary": "Order via WhatsApp",
+  "rounds": 3,
+  "start": "2026-12-19T00:13:55.043Z",
+  "by": "gate.mjs --start"
+ },
+ "manual": true,
+ "roundKey": "34bd2a81857dcf6a:da39a3ee",
+ "roundFree": false,
+ "idleFree": false,
+ "blockKey": null,
+ "fp": "34bd2a81857dcf6a",
+ "page": "dist/index.html",
+ "found": {
+  "fails": [
+   {
+    "check": "assets",
+    "where": "(the page)",
+    "msg": "the script https://va.vercel-scripts.com/v1/speed-insights/script.debug.js did not load (ERR_CERT_COMMON_NAME_INVALID)",
+    "fix": "fix the path, or remove the reference",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "assets"
+    ],
+    "wheres": [
+     "(the page)"
+    ]
+   },
+   {
+    "check": "copy-headline",
+    "where": "main > div.error-page.pattern-heritage > div.error-content > h1.error-title \"Lost in the Savannah?\"",
+    "msg": "\"Lost in the Savannah?\" does not name what is sold (african heritage crafts and bespoke fashion marketplace, african, heritage, crafts, from flags)",
+    "fix": "put the category noun in the h1 (and who it is for, or where), in 2 to 8 words",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "copy-headline"
+    ],
+    "wheres": [
+     "main > div.error-page.pattern-heritage > div.error-content > h1.error-title \"Lost in the Savannah?\""
+    ]
+   },
+   {
+    "check": "contrast",
+    "where": "main > div.error-page.pattern-heritage > div.error-content > button.primary-btn.back-home-btn \"Back to Home\"",
+    "msg": "body text over a effect reads at 3.8:1 at its worst tenth (needs 4.5:1)",
+    "fix": "put the text on a calm part of the picture, or on a solid panel",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "contrast"
+    ],
+    "wheres": [
+     "main > div.error-page.pattern-heritage > div.error-content > button.primary-btn.back-home-btn \"Back to Home\""
+    ]
+   },
+   {
+    "check": "heading-order",
+    "where": "div.pwa-install-banner > div.banner-content > div.banner-text:nth-of-type(2) > h3 \"Tailor shop in your pocket\"",
+    "msg": "\"Tailor shop in your pocket\" is an h3 after an h1: a level is skipped",
+    "fix": "step down one level at a time (h1, h2, h3): change the tag, not the look; a footer's column heads are h3",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "heading-order"
+    ],
+    "wheres": [
+     "div.pwa-install-banner > div.banner-content > div.banner-text:nth-of-type(2) > h3 \"Tailor shop in your pocket\""
+    ]
+   },
+   {
+    "check": "moment-none",
+    "where": "(the page)",
+    "msg": "a product page (--type) deals no moment: every kind carries one, two on a long page (moments.md)",
+    "fix": "deal one (moments.mjs pick --page product --photo) and mount it in its own section",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "moment-none"
+    ],
+    "wheres": [
+     "(the page)"
+    ]
+   },
+   {
+    "check": "hero-screen",
+    "where": "div#app > div.app-wrapper > main > div.error-page.pattern-heritage \"404🧭Lost in the Savannah?The trail you'\"",
+    "msg": "the hero's content is 158px taller than the hero (scrollHeight 1058, clientHeight 900): it spills out or scrolls inside it (SR-1)",
+    "fix": "fit the hero's content inside the hero's box: shorten the text or the picture, never let it spill",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "hero-screen"
+    ],
+    "wheres": [
+     "div#app > div.app-wrapper > main > div.error-page.pattern-heritage \"404🧭Lost in the Savannah?The trail you'\""
+    ]
+   },
+   {
+    "check": "one-section",
+    "where": "div#app > div.app-wrapper > main > div.error-page.pattern-heritage \"404🧭Lost in the Savannah?The trail you'\"",
+    "msg": "a <div> sits directly in <main>: every part of <main> is a <section> (SR-4)",
+    "fix": "put every block of <main> in a <section>, and give a band its own section instead of a ground inside one",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "one-section"
+    ],
+    "wheres": [
+     "div#app > div.app-wrapper > main > div.error-page.pattern-heritage \"404🧭Lost in the Savannah?The trail you'\""
+    ]
+   },
+   {
+    "check": "container-edges",
+    "where": "div#app > div.app-wrapper > main > div.error-page.pattern-heritage \"404🧭Lost in the Savannah?The trail you'\"",
+    "msg": "the content of section 1 runs 520px from the left and 520px from the right (read from its outermost blocks: no .wrap): the margin is 64-120px at 1440px (one container, equal margins, 2px either way) (SR-6)",
+    "fix": "use one container on every section and the nav (.wrap): one margin left and right, 64-120px on a desktop, 16-24px on a phone",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "container-edges"
+    ],
+    "wheres": [
+     "div#app > div.app-wrapper > main > div.error-page.pattern-heritage \"404🧭Lost in the Savannah?The trail you'\""
+    ]
+   },
+   {
+    "check": "container-edges",
+    "where": "div#app \"404🧭Lost in the Savannah?The trail you'\"",
+    "msg": "a <div> at the top of the page, outside header.nav, main, footer.closing and nav.actionbar (SR-6)",
+    "fix": "build the page as header.nav, a main of sections (each one in-flow .wrap plus background layers) and footer.closing",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "container-edges"
+    ],
+    "wheres": [
+     "div#app \"404🧭Lost in the Savannah?The trail you'\""
+    ]
+   },
+   {
+    "check": "container-edges",
+    "where": "div.app-wrapper > main > div.error-page.pattern-heritage > div.decoration.decoration-1",
+    "msg": "a child of section 1 beside its .wrap is no valid background layer: not img, picture, video or canvas; does not span the screen from 0 to 1440px; runs outside the section box; z-index auto, not 0; a hero layer with neither alt nor aria-hidden=\"true\" (and 2 more like it: div.app-wrapper > main > div.error-page.pattern-heritage > div.decoration.decoration-2, \"404🧭Lost in the Savanna\") (SR-6)",
+    "fix": "build the page as header.nav, a main of sections (each one in-flow .wrap plus background layers) and footer.closing",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "container-edges"
+    ],
+    "wheres": [
+     "div.app-wrapper > main > div.error-page.pattern-heritage > div.decoration.decoration-1"
+    ]
+   },
+   {
+    "check": "container-edges",
+    "where": "div.app-wrapper > main > div.error-page.pattern-heritage > div.decoration.decoration-2",
+    "msg": "a box runs 0-258px, outside the container lines of section 1 at 520-920px: full width is for background layers and grounds only (SR-6)",
+    "fix": "keep it inside the container lines (.wrap): full width is for background layers and grounds only",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "container-edges"
+    ],
+    "wheres": [
+     "div.app-wrapper > main > div.error-page.pattern-heritage > div.decoration.decoration-2"
+    ]
+   },
+   {
+    "check": "spill",
+    "where": "div.app-wrapper > main > div.error-page.pattern-heritage > div.decoration.decoration-1",
+    "msg": "lies across the edge of the card div.error-page.pattern-heritage > div.error-content: 217x61px on it, 180px past its top, 24px past its right",
+    "fix": "keep the box inside the panel it starts on: shrink it, or grow the panel to hold it",
+    "widths": [
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "spill"
+    ],
+    "wheres": [
+     "div.app-wrapper > main > div.error-page.pattern-heritage > div.decoration.decoration-1"
+    ]
+   },
+   {
+    "check": "collide",
+    "where": "div#app > div.app-wrapper > div.pwa-install-banner \"Tailor shop in your pocket Tap to downlo\"",
+    "msg": "at the end of the page the fixed bar covers \"The trail you're looking for has\": the page cannot scroll further, so it stays under the bar",
+    "fix": "on a phone nothing lies on anything else: let the section grow with its content (min-height for its screens, never a fixed height; --hm: 2 when it needs two) or cut what it holds; keep pictures and cards off the buttons; pad the page under a fixed bar by the bar's height (top: the first section; end: the footer)",
+    "widths": [
+     320
+    ],
+    "from": "consistency",
+    "ids": [
+     "collide"
+    ],
+    "wheres": [
+     "div#app > div.app-wrapper > div.pwa-install-banner \"Tailor shop in your pocket Tap to downlo\""
+    ]
+   },
+   {
+    "check": "tap-size",
+    "where": "div.pwa-install-banner > div.banner-content > div.banner-actions > button.btn-close",
+    "msg": "a 28x28px tap target: 7px from the next one (\"Back to Home\"), so a thumb lands on the wrong one",
+    "fix": "make every link and control outside running text 44px tall on a phone: display: inline-flex; align-items: center; min-height: 44px (a footer list then needs no gap), a 44px small button, or a transparent ::before laid past the box",
+    "widths": [
+     320
+    ],
+    "from": "consistency",
+    "ids": [
+     "tap-size"
+    ],
+    "wheres": [
+     "div.pwa-install-banner > div.banner-content > div.banner-actions > button.btn-close"
+    ]
+   },
+   {
+    "check": "container",
+    "where": "page",
+    "msg": "no .wrap",
+    "fix": "put the content in one .wrap",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "layout",
+    "ids": [
+     "container"
+    ],
+    "wheres": [
+     "page"
+    ]
+   },
+   {
+    "check": "copy-slop-word",
+    "msg": "old slop words (bespoke)",
+    "fix": "replace each word with the fact it stands in for: the step count, the figure, the material, the place (a word in the client's own name is not counted when the logo, the title before its \":\" or og:site_name writes the name) (references/copy-tells.md)",
+    "widths": [],
+    "from": "copy",
+    "where": "copy \"bespoke\" in \"Discover bespoke African heritage crafts, custom-tailore...\"",
+    "ids": [
+     "copy-slop-word"
+    ],
+    "wheres": [
+     "copy \"bespoke\" in \"Discover bespoke African heritage crafts, custom-tailore...\""
+    ]
+   }
+  ],
+  "warns": [
+   {
+    "check": "assets",
+    "where": "(the page)",
+    "msg": "the data file api/db did not load (404)",
+    "fix": "fix the path, or remove the reference",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "copy-buttons",
+    "where": "main > div.error-page.pattern-heritage > div.error-content > button.primary-btn.back-home-btn \"Back to Home\"",
+    "msg": "\"Back to Home\" does not start with a verb (book, buy, try, start, get, see...)",
+    "fix": "label buttons with a verb and what the visitor gets (\"Book a room\", \"Start free trial\")",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "product-shown",
+    "where": "(the page)",
+    "msg": "no picture on this product page shows the marketplace: its 1 pictures are \"Alfie Logo\"",
+    "fix": "show the marketplace itself: the client's photographs, a render or a print object of it (assets/objects), never mood stock in its place",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "skip-link",
+    "where": "main > div.error-page.pattern-heritage > div.error-content:nth-of-type(1) > button.primary-btn.back-home-btn \"Back to Home\"",
+    "msg": "the first Tab stop is \"Back to Home\", not a skip link: a keyboard user tabs through the whole nav on every visit",
+    "fix": "add the starter's skip link as the header's first child: <a class=\"skip-link\" href=\"#top\">Skip to content</a>",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "share-meta",
+    "where": "head",
+    "msg": "the head lacks twitter:card: a shared link shows no picture or title of its own",
+    "fix": "copy the head block of starter.html: og tags, twitter:card, the icon and theme-color (references/system.md, Head)",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "tap-size",
+    "where": "div.pwa-install-banner > div.banner-content > div.banner-actions > button.btn-install \"Install Alfie\"",
+    "msg": "a 94x27px tap target: under the 44px a phone needs",
+    "fix": "make every link and control outside running text 44px tall on a phone: display: inline-flex; align-items: center; min-height: 44px (a footer list then needs no gap), a 44px small button, or a transparent ::before laid past the box",
+    "widths": [
+     390,
+     320
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "tap-size",
+    "where": "div.pwa-install-banner > div.banner-content > div.banner-actions > button.btn-close",
+    "msg": "a 28x28px tap target: under the 44px a phone needs",
+    "fix": "make every link and control outside running text 44px tall on a phone: display: inline-flex; align-items: center; min-height: 44px (a footer list then needs no gap), a 44px small button, or a transparent ::before laid past the box",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   }
+  ],
+  "crashed": [],
+  "seconds": {
+   "consistency": 72,
+   "layout": 33
+  }
+ },
+ "open": [
+  {
+   "check": "assets",
+   "where": "(the page)",
+   "msg": "the script https://va.vercel-scripts.com/v1/speed-insights/script.debug.js did not load (ERR_CERT_COMMON_NAME_INVALID)",
+   "fix": "fix the path, or remove the reference",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "assets"
+   ],
+   "wheres": [
+    "(the page)"
+   ]
+  },
+  {
+   "check": "copy-headline",
+   "where": "main > div.error-page.pattern-heritage > div.error-content > h1.error-title \"Lost in the Savannah?\"",
+   "msg": "\"Lost in the Savannah?\" does not name what is sold (african heritage crafts and bespoke fashion marketplace, african, heritage, crafts, from flags)",
+   "fix": "put the category noun in the h1 (and who it is for, or where), in 2 to 8 words",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "copy-headline"
+   ],
+   "wheres": [
+    "main > div.error-page.pattern-heritage > div.error-content > h1.error-title \"Lost in the Savannah?\""
+   ]
+  },
+  {
+   "check": "contrast",
+   "where": "main > div.error-page.pattern-heritage > div.error-content > button.primary-btn.back-home-btn \"Back to Home\"",
+   "msg": "body text over a effect reads at 3.8:1 at its worst tenth (needs 4.5:1)",
+   "fix": "put the text on a calm part of the picture, or on a solid panel",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "contrast"
+   ],
+   "wheres": [
+    "main > div.error-page.pattern-heritage > div.error-content > button.primary-btn.back-home-btn \"Back to Home\""
+   ]
+  },
+  {
+   "check": "heading-order",
+   "where": "div.pwa-install-banner > div.banner-content > div.banner-text:nth-of-type(2) > h3 \"Tailor shop in your pocket\"",
+   "msg": "\"Tailor shop in your pocket\" is an h3 after an h1: a level is skipped",
+   "fix": "step down one level at a time (h1, h2, h3): change the tag, not the look; a footer's column heads are h3",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "heading-order"
+   ],
+   "wheres": [
+    "div.pwa-install-banner > div.banner-content > div.banner-text:nth-of-type(2) > h3 \"Tailor shop in your pocket\""
+   ]
+  },
+  {
+   "check": "moment-none",
+   "where": "(the page)",
+   "msg": "a product page (--type) deals no moment: every kind carries one, two on a long page (moments.md)",
+   "fix": "deal one (moments.mjs pick --page product --photo) and mount it in its own section",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "moment-none"
+   ],
+   "wheres": [
+    "(the page)"
+   ]
+  },
+  {
+   "check": "hero-screen",
+   "where": "div#app > div.app-wrapper > main > div.error-page.pattern-heritage \"404🧭Lost in the Savannah?The trail you'\"",
+   "msg": "the hero's content is 158px taller than the hero (scrollHeight 1058, clientHeight 900): it spills out or scrolls inside it (SR-1)",
+   "fix": "fit the hero's content inside the hero's box: shorten the text or the picture, never let it spill",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "hero-screen"
+   ],
+   "wheres": [
+    "div#app > div.app-wrapper > main > div.error-page.pattern-heritage \"404🧭Lost in the Savannah?The trail you'\""
+   ]
+  },
+  {
+   "check": "one-section",
+   "where": "div#app > div.app-wrapper > main > div.error-page.pattern-heritage \"404🧭Lost in the Savannah?The trail you'\"",
+   "msg": "a <div> sits directly in <main>: every part of <main> is a <section> (SR-4)",
+   "fix": "put every block of <main> in a <section>, and give a band its own section instead of a ground inside one",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "one-section"
+   ],
+   "wheres": [
+    "div#app > div.app-wrapper > main > div.error-page.pattern-heritage \"404🧭Lost in the Savannah?The trail you'\""
+   ]
+  },
+  {
+   "check": "container-edges",
+   "where": "div#app > div.app-wrapper > main > div.error-page.pattern-heritage \"404🧭Lost in the Savannah?The trail you'\"",
+   "msg": "the content of section 1 runs 520px from the left and 520px from the right (read from its outermost blocks: no .wrap): the margin is 64-120px at 1440px (one container, equal margins, 2px either way) (SR-6)",
+   "fix": "use one container on every section and the nav (.wrap): one margin left and right, 64-120px on a desktop, 16-24px on a phone",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "container-edges"
+   ],
+   "wheres": [
+    "div#app > div.app-wrapper > main > div.error-page.pattern-heritage \"404🧭Lost in the Savannah?The trail you'\""
+   ]
+  },
+  {
+   "check": "container-edges",
+   "where": "div#app \"404🧭Lost in the Savannah?The trail you'\"",
+   "msg": "a <div> at the top of the page, outside header.nav, main, footer.closing and nav.actionbar (SR-6)",
+   "fix": "build the page as header.nav, a main of sections (each one in-flow .wrap plus background layers) and footer.closing",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "container-edges"
+   ],
+   "wheres": [
+    "div#app \"404🧭Lost in the Savannah?The trail you'\""
+   ]
+  },
+  {
+   "check": "container-edges",
+   "where": "div.app-wrapper > main > div.error-page.pattern-heritage > div.decoration.decoration-1",
+   "msg": "a child of section 1 beside its .wrap is no valid background layer: not img, picture, video or canvas; does not span the screen from 0 to 1440px; runs outside the section box; z-index auto, not 0; a hero layer with neither alt nor aria-hidden=\"true\" (and 2 more like it: div.app-wrapper > main > div.error-page.pattern-heritage > div.decoration.decoration-2, \"404🧭Lost in the Savanna\") (SR-6)",
+   "fix": "build the page as header.nav, a main of sections (each one in-flow .wrap plus background layers) and footer.closing",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "container-edges"
+   ],
+   "wheres": [
+    "div.app-wrapper > main > div.error-page.pattern-heritage > div.decoration.decoration-1"
+   ]
+  },
+  {
+   "check": "container-edges",
+   "where": "div.app-wrapper > main > div.error-page.pattern-heritage > div.decoration.decoration-2",
+   "msg": "a box runs 0-258px, outside the container lines of section 1 at 520-920px: full width is for background layers and grounds only (SR-6)",
+   "fix": "keep it inside the container lines (.wrap): full width is for background layers and grounds only",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "container-edges"
+   ],
+   "wheres": [
+    "div.app-wrapper > main > div.error-page.pattern-heritage > div.decoration.decoration-2"
+   ]
+  },
+  {
+   "check": "spill",
+   "where": "div.app-wrapper > main > div.error-page.pattern-heritage > div.decoration.decoration-1",
+   "msg": "lies across the edge of the card div.error-page.pattern-heritage > div.error-content: 217x61px on it, 180px past its top, 24px past its right",
+   "fix": "keep the box inside the panel it starts on: shrink it, or grow the panel to hold it",
+   "widths": [
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "spill"
+   ],
+   "wheres": [
+    "div.app-wrapper > main > div.error-page.pattern-heritage > div.decoration.decoration-1"
+   ]
+  },
+  {
+   "check": "collide",
+   "where": "div#app > div.app-wrapper > div.pwa-install-banner \"Tailor shop in your pocket Tap to downlo\"",
+   "msg": "at the end of the page the fixed bar covers \"The trail you're looking for has\": the page cannot scroll further, so it stays under the bar",
+   "fix": "on a phone nothing lies on anything else: let the section grow with its content (min-height for its screens, never a fixed height; --hm: 2 when it needs two) or cut what it holds; keep pictures and cards off the buttons; pad the page under a fixed bar by the bar's height (top: the first section; end: the footer)",
+   "widths": [
+    320
+   ],
+   "from": "consistency",
+   "ids": [
+    "collide"
+   ],
+   "wheres": [
+    "div#app > div.app-wrapper > div.pwa-install-banner \"Tailor shop in your pocket Tap to downlo\""
+   ]
+  },
+  {
+   "check": "tap-size",
+   "where": "div.pwa-install-banner > div.banner-content > div.banner-actions > button.btn-close",
+   "msg": "a 28x28px tap target: 7px from the next one (\"Back to Home\"), so a thumb lands on the wrong one",
+   "fix": "make every link and control outside running text 44px tall on a phone: display: inline-flex; align-items: center; min-height: 44px (a footer list then needs no gap), a 44px small button, or a transparent ::before laid past the box",
+   "widths": [
+    320
+   ],
+   "from": "consistency",
+   "ids": [
+    "tap-size"
+   ],
+   "wheres": [
+    "div.pwa-install-banner > div.banner-content > div.banner-actions > button.btn-close"
+   ]
+  },
+  {
+   "check": "container",
+   "where": "page",
+   "msg": "no .wrap",
+   "fix": "put the content in one .wrap",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "layout",
+   "ids": [
+    "container"
+   ],
+   "wheres": [
+    "page"
+   ]
+  },
+  {
+   "check": "copy-slop-word",
+   "msg": "old slop words (bespoke)",
+   "fix": "replace each word with the fact it stands in for: the step count, the figure, the material, the place (a word in the client's own name is not counted when the logo, the title before its \":\" or og:site_name writes the name) (references/copy-tells.md)",
+   "widths": [],
+   "from": "copy",
+   "where": "copy \"bespoke\" in \"Discover bespoke African heritage crafts, custom-tailore...\"",
+   "ids": [
+    "copy-slop-word"
+   ],
+   "wheres": [
+    "copy \"bespoke\" in \"Discover bespoke African heritage crafts, custom-tailore...\""
+   ]
+  }
+ ],
+ "waived": [],
+ "warnCount": 7,
+ "at": "2026-12-19T00:15:43.061Z"
+}

@@ -1,7 +1,8 @@
 <script setup>
 import { ref, computed, watch, onMounted, h } from 'vue'
-import ProductCard from './ProductCard.vue'
-import SectionHeader from '../layout/SectionHeader.vue'
+import ThreadScroller from './ThreadScroller.vue'
+import TryRoom from './TryRoom.vue'
+import MeasurementsForm from '../profile/MeasurementsForm.vue'
 import ErrorPage from '../layout/ErrorPage.vue'
 import BaseDialog from '../layout/BaseDialog.vue'
 import { db } from '../../db/client'
@@ -9,6 +10,12 @@ import { useRoute } from 'vue-router'
 import { useImageLoader } from '../../composables/useImageLoader'
 import { useSeo } from '../../composables/useSeo'
 import { encodeId } from '../../utils/id'
+import {
+  loadMeasurements,
+  recommendSize,
+  formatMeasurementSummary,
+  hasMeasurements,
+} from '../../utils/measurements'
 
 const { updateSeo } = useSeo()
 
@@ -35,7 +42,7 @@ const props = defineProps({
   }
 })
 
-const emit = defineEmits(['go-back', 'go-reviews', 'go-feedback', 'toggle-favorite', 'delete', 'go-edit', 'order', 'negotiate', 'go-login', 'go-tailor'])
+const emit = defineEmits(['go-back', 'go-reviews', 'go-feedback', 'toggle-favorite', 'delete', 'go-edit', 'order', 'negotiate', 'go-login', 'go-tailor', 'add-to-cart', 'go-chat', 'go-write-review'])
 
 const route = useRoute()
 
@@ -119,22 +126,24 @@ watch(product, (p) => {
 const reviews = ref([])
 const loading = ref(true)
 const error = ref(null)
-const parsedColors = ref([])
 const gallery = ref([])
-const selectedSize = ref('')
 const hasConnected = ref(false)
 const isNegotiating = ref(false)
 const offerAmount = ref('')
-const selectedColorId = ref(null)
 const specialInstructions = ref('')
 const isStoryExpanded = ref(false)
-const similarProducts = ref([])
-const mainImageLoaded = ref(false)
-const [colorImg, onColorImgLoad, onColorImgErr] = useImageLoader()
 const [artisanImg, onArtisanImgLoad, onArtisanImgErr] = useImageLoader()
 const [reviewImg, onReviewImgLoad, onReviewImgErr] = useImageLoader()
-const [thumb1Img, onThumb1ImgLoad, onThumb1ImgErr] = useImageLoader()
-const [thumb2Img, onThumb2ImgLoad, onThumb2ImgErr] = useImageLoader()
+
+// Try Room + measurements state
+const trySelection = ref(null)
+const measurements = ref(loadMeasurements())
+const showMeasurements = ref(false)
+const showBooking = ref(false)
+const bookingSelection = ref(null)
+const bookingMode = ref('order')
+const bookingOffer = ref('')
+const bookingError = ref('')
 
 const isOwner = computed(() => {
   return product.value && product.value.owner_id === props.currentUserId
@@ -158,12 +167,12 @@ const showMoreButton = computed(() => {
   return words.length > 10
 })
 
-const sizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Custom Size']
-
 const loadProductData = async (activeId) => {
   try {
     loading.value = true
     error.value = null
+    trySelection.value = null
+    gallery.value = []
     
     if (!activeId) {
       error.value = 'Product ID missing'
@@ -179,10 +188,7 @@ const loadProductData = async (activeId) => {
           const p = cached._data
           product.value = { ...p, liked: props.favoriteItems.some(fav => fav.id === p.id), isFavorite: props.favoriteItems.some(fav => fav.id === p.id) }
           reviews.value = p._reviews || []
-          similarProducts.value = (p._similar || []).map(sp => ({ ...sp, liked: props.favoriteItems.some(fav => fav.id === sp.id) }))
           if (p._gallery) gallery.value = p._gallery
-          if (p._colors) parsedColors.value = p._colors
-          if (p._selectedColorId !== undefined) selectedColorId.value = p._selectedColorId
           loading.value = false
         }
       } catch {}
@@ -207,43 +213,9 @@ const loadProductData = async (activeId) => {
       if (typeof val === 'object') return val
       try { return JSON.parse(val) } catch { return null }
     }
-    if (product.value.variants_json) {
-      const variants = safeJsonParse(product.value.variants_json)
-      if (Array.isArray(variants)) {
-        parsedColors.value = variants.map((v, i) => ({
-          id: i,
-          hex: v.hex,
-          name: v.name,
-          image: v.image,
-          inStock: v.inStock !== undefined ? v.inStock : true
-        }))
-      }
-    }
 
     if (product.value.gallery_json) {
       gallery.value = safeJsonParse(product.value.gallery_json) || []
-    }
-    
-    if (parsedColors.value.length === 0) {
-      const desc = product.value.description || ''
-      const colorMatch = desc.match(/Colors:\s*(.*)/i)
-      if (colorMatch && colorMatch[1]) {
-        const parts = colorMatch[1].split(',').map(s => s.trim())
-        parsedColors.value = parts.map((p, i) => {
-          const match = p.match(/(.*)\s+\((.*)\)/)
-          return {
-            id: i,
-            name: match ? match[1] : p,
-            hex: match ? match[2] : '#8B4513',
-            inStock: true,
-            image: ''
-          }
-        })
-      }
-    }
-
-    if (parsedColors.value.length > 0) {
-      selectedColorId.value = parsedColors.value[0].id
     }
 
     reviews.value = res.reviews.map(r => ({
@@ -255,30 +227,12 @@ const loadProductData = async (activeId) => {
       avatar: r.avatar
     }))
 
-    try {
-      if (product.value.category_id) {
-        const similarRes = await db.runAction('get_similar_products', { 
-          categoryId: product.value.category_id, 
-          productId: activeId 
-        });
-        similarProducts.value = (similarRes?.rows || []).map(p => ({
-          ...p,
-          liked: props.favoriteItems.some(fav => fav.id === p.id)
-        }));
-      }
-    } catch (e) {
-      console.warn('Similar products fetch failed:', e)
-    }
-
     localStorage.setItem(cacheKey, JSON.stringify({
       _ts: Date.now(),
       _data: {
         ...product.value,
         _reviews: reviews.value,
-        _similar: similarProducts.value,
-        _gallery: gallery.value,
-        _colors: parsedColors.value,
-        _selectedColorId: selectedColorId.value
+        _gallery: gallery.value
       }
     }))
 
@@ -313,60 +267,92 @@ watch(() => route.params.id, async (newId) => {
   }
 })
 
-const currentVariant = computed(() => {
-  return parsedColors.value.find(c => c.id === selectedColorId.value) || parsedColors.value[0] || { inStock: false, name: 'None', hex: '' }
-})
+const isGuest = computed(() => props.currentUserId === 'guest')
 
-watch(parsedColors, (newColors) => {
-  if (newColors.length > 0 && selectedColorId.value === null) {
-    selectedColorId.value = newColors[0].id
-  }
-}, { immediate: true })
+const recommendation = computed(() => recommendSize(measurements.value))
+const recommendedSize = computed(() => recommendation.value.size || '')
+const measurementSummary = computed(() => formatMeasurementSummary(measurements.value))
+const hasSavedMeasurements = computed(() => hasMeasurements(measurements.value))
 
-const selectColor = (id) => {
-  selectedColorId.value = id
+const trySelectionInStock = computed(() => Boolean(trySelection.value?.available))
+const displayPrice = computed(() => trySelection.value?.price || product.value?.price || '')
+
+function handleSelectionUpdate(selection) {
+  trySelection.value = selection
 }
 
-const connectToWhatsApp = (withOffer = false) => {
-  if (!selectedSize.value) {
-    showDialog({
-      title: 'Size Required',
-      message: 'Please select a size first.',
-      type: 'warning'
-    })
-    return
-  }
-  
-  const variant = currentVariant.value
-  if (!variant || !variant.inStock || product.value.status === 'Out of Stock') {
-    showDialog({
-      title: 'Out of Stock',
-      message: 'Sorry, this selection is currently out of stock.',
-      type: 'error'
-    })
-    return
-  }
+function openMeasurements() {
+  showMeasurements.value = true
+}
 
-  let phoneNumber = product.value?.sellerPhone
-  if (!phoneNumber) {
-    showDialog({
-      title: 'Contact Error',
-      message: 'Designer contact not available',
-      type: 'error'
-    })
-    return
-  }
-  
-  let cleaned = phoneNumber.replace(/[^0-9]/g, '')
+function closeMeasurements() {
+  showMeasurements.value = false
+}
+
+function handleMeasurementsSaved({ measurements: saved }) {
+  measurements.value = saved
+}
+
+function handleMeasurementsCleared(cleared) {
+  measurements.value = cleared || loadMeasurements()
+}
+
+function handleTryRoomAddToCart(selection) {
+  const sel = selection || trySelection.value
+  if (!sel?.available) return
+  trySelection.value = sel
+  emit('add-to-cart', product.value, {
+    size: sel.size,
+    color: sel.color,
+    fabric: sel.fabric,
+    variantId: sel.variantId,
+    price: sel.price,
+    image: sel.image,
+  })
+}
+
+function handleBottomAddToCart() {
+  if (!trySelectionInStock.value) return
+  handleTryRoomAddToCart(trySelection.value)
+}
+
+function handleBottomOrder() {
+  if (!trySelectionInStock.value) return
+  connectToWhatsApp(false)
+}
+
+function buildOrderNotes() {
+  const parts = []
+  if (specialInstructions.value.trim()) parts.push(specialInstructions.value.trim())
+  if (measurementSummary.value) parts.push(`Measurements: ${measurementSummary.value}`)
+  if (recommendedSize.value) parts.push(`Recommended size: ${recommendedSize.value}`)
+  return parts.join(' | ')
+}
+
+function normalizePhone(raw) {
+  let cleaned = String(raw || '').replace(/[^0-9]/g, '')
   if (cleaned.startsWith('2550')) {
     cleaned = '255' + cleaned.slice(4)
   } else if (cleaned.startsWith('0')) {
     cleaned = '255' + cleaned.slice(1)
   }
-  const normalized = cleaned
-  
-  const buyerName = props.userData.firstName || props.userData.username
-  const sellerName = product.value.first_name || product.value.owner_username
+  return cleaned
+}
+
+function openWhatsAppUrl(url) {
+  // Robust opening: location.href is better for mobile deep links
+  if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+    window.location.href = url
+  } else {
+    window.open(url, '_blank')
+  }
+}
+
+function buildWhatsAppMessage(selection, { withOffer = false, offerValue = 0 } = {}) {
+  const buyerName = props.currentUserId === 'guest'
+    ? 'A customer'
+    : (props.userData?.firstName || props.userData?.username || 'A customer')
+  const sellerName = product.value.owner_first_name || product.value.first_name || product.value.owner_username || 'there'
 
   const sparkles = "✨"
   const heartEye = "😍"
@@ -380,57 +366,171 @@ const connectToWhatsApp = (withOffer = false) => {
   message += `My name is ${buyerName}, and I'm absolutely in love with your piece *"${product.value.name}"* on Alfietz! ${heartEye}\n\n`
   message += `I'd like to place an order with these details:\n`
   message += `${diamond} *Product:* ${product.value.name}\n`
-  message += `${diamond} *Price:* ${product.value.price}\n`
-  message += `${diamond} *Size:* ${selectedSize.value}\n`
-  message += `${diamond} *Color:* ${variant.name}\n`
+  message += `${diamond} *Price:* ${selection.price || product.value.price}\n`
+  if (selection.fabric) message += `${diamond} *Fabric:* ${selection.fabric}\n`
+  message += `${diamond} *Color:* ${selection.color}\n`
+  message += `${diamond} *Size:* ${selection.size}\n`
 
-  if (specialInstructions.value.trim()) {
+  if (selection.fabric || selection.size) {
+    const notes = buildOrderNotes()
+    if (notes) message += `\n${memo} *Fit & Custom Notes:* ${notes}\n`
+  } else if (specialInstructions.value.trim()) {
     message += `\n${memo} *Special Requirements:* ${specialInstructions.value.trim()}\n`
   }
-  
-  if (withOffer && offerAmount.value) {
-    message += `\n${bag} *My Offer:* TSh ${offerAmount.value}\n`
+
+  if (withOffer && offerValue > 0) {
+    const offerLabel = selection.currency
+      ? `${selection.currency} ${offerValue.toLocaleString()}`
+      : offerValue.toLocaleString()
+    message += `\n${bag} *My Offer:* ${offerLabel}\n`
     message += `Would you be open to this offer? I'd love to make this heritage piece mine!\n`
   } else {
     message += `\nCould you please let me know how we can proceed with the payment and delivery? ${truck}\n`
   }
 
   message += `\nBest regards,\n${buyerName} ${pen}`
+  return message
+}
 
-  // Save to database
+const connectToWhatsApp = (withOffer = false, selectionOverride = null) => {
+  const selection = selectionOverride || trySelection.value
+  if (!selection || !selection.size) {
+    if (selectionOverride) bookingError.value = 'Choose a size in the Try Room first.'
+    else {
+      showDialog({
+        title: 'Selection Required',
+        message: 'Choose a fabric, color and size in the Try Room first.',
+        type: 'warning'
+      })
+    }
+    return false
+  }
+
+  if (!selection.available || product.value.status === 'Out of Stock') {
+    if (selectionOverride) bookingError.value = 'Sorry, this selection is currently out of stock.'
+    else {
+      showDialog({
+        title: 'Out of Stock',
+        message: 'Sorry, this selection is currently out of stock.',
+        type: 'error'
+      })
+    }
+    return false
+  }
+
+  const phoneNumber = product.value?.sellerPhone || product.value?.whatsapp || product.value?.owner_whatsapp
+  if (!phoneNumber) {
+    if (selectionOverride) bookingError.value = 'Designer contact is not available right now.'
+    else {
+      showDialog({
+        title: 'Contact Error',
+        message: 'Designer contact not available',
+        type: 'error'
+      })
+    }
+    return false
+  }
+
+  let offerValue = 0
   if (withOffer) {
-    emit('negotiate', {
-      itemName: product.value.name,
-      tailorId: product.value.owner_id,
-      offer: `TSh ${offerAmount.value.toLocaleString()}`,
-      size: selectedSize.value,
-      color: variant.name,
-      notes: specialInstructions.value.trim(),
-      image: variant.image || product.value.image
-    });
-  } else {
-    emit('order', {
-      itemName: product.value.name,
-      tailorId: product.value.owner_id,
-      price: product.value.price,
-      size: selectedSize.value,
-      color: variant.name,
-      notes: specialInstructions.value.trim(),
-      image: variant.image || product.value.image
-    });
+    const rawOffer = selectionOverride ? bookingOffer.value : offerAmount.value
+    offerValue = Number(String(rawOffer).replace(/[^\d.]/g, ''))
+    if (!Number.isFinite(offerValue) || offerValue <= 0) {
+      if (selectionOverride) bookingError.value = 'Enter an offer amount to negotiate.'
+      else {
+        showDialog({
+          title: 'Offer Required',
+          message: 'Enter your offer amount first.',
+          type: 'warning'
+        })
+      }
+      return false
+    }
   }
 
-  const url = `https://wa.me/${normalized}?text=${encodeURIComponent(message)}`
-  
-  // Robust opening: location.href is better for mobile deep links
-  if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
-    window.location.href = url
-  } else {
-    window.open(url, '_blank')
+  const normalized = normalizePhone(phoneNumber)
+  const notes = buildOrderNotes()
+  const image = selection.image || product.value.image
+  const message = buildWhatsAppMessage(selection, { withOffer, offerValue })
+
+  // Save to database (signed-in users only — guests must never create orders)
+  if (!isGuest.value) {
+    if (withOffer) {
+      const offerLabel = selection.currency
+        ? `${selection.currency} ${offerValue.toLocaleString()}`
+        : offerValue.toLocaleString()
+      emit('negotiate', {
+        itemName: product.value.name,
+        tailorId: product.value.owner_id,
+        offer: offerLabel,
+        price: selection.price,
+        size: selection.size,
+        color: selection.color,
+        fabric: selection.fabric,
+        variantId: selection.variantId,
+        notes,
+        image
+      });
+    } else {
+      emit('order', {
+        itemName: product.value.name,
+        tailorId: product.value.owner_id,
+        price: selection.price,
+        size: selection.size,
+        color: selection.color,
+        fabric: selection.fabric,
+        variantId: selection.variantId,
+        notes,
+        image
+      });
+    }
   }
+
+  openWhatsAppUrl(`https://wa.me/${normalized}?text=${encodeURIComponent(message)}`)
 
   hasConnected.value = true
   isNegotiating.value = false
+  return true
+}
+
+// ---------------------------------------------------------------------------
+// "Book this design" modal
+// ---------------------------------------------------------------------------
+
+function handleTryRoomBook(selection) {
+  if (!selection) return
+  bookingSelection.value = selection
+  bookingMode.value = 'order'
+  bookingOffer.value = ''
+  bookingError.value = ''
+  showBooking.value = true
+}
+
+function closeBooking() {
+  showBooking.value = false
+  bookingError.value = ''
+}
+
+function submitBooking() {
+  if (!bookingSelection.value) return
+  if (isGuest.value) {
+    const phoneNumber = product.value?.sellerPhone || product.value?.whatsapp || product.value?.owner_whatsapp
+    if (!phoneNumber) {
+      bookingError.value = 'Designer contact is not available right now.'
+      return
+    }
+    const message = buildWhatsAppMessage(bookingSelection.value, { withOffer: false })
+    openWhatsAppUrl(`https://wa.me/${normalizePhone(phoneNumber)}?text=${encodeURIComponent(message)}`)
+    showBooking.value = false
+    return
+  }
+  const ok = connectToWhatsApp(bookingMode.value === 'negotiate', bookingSelection.value)
+  if (ok) showBooking.value = false
+}
+
+function goLoginFromBooking() {
+  showBooking.value = false
+  emit('go-login')
 }
 
 const handleDelete = () => {
@@ -551,43 +651,20 @@ const shareProduct = async () => {
             <div v-if="product.status === 'Out of Stock'" class="out-of-stock-tag">Out of Stock</div>
           </div>
           <div class="price-pill">
-            <span class="price-value">{{ product.price }}</span>
+            <span class="price-value">{{ displayPrice }}</span>
           </div>
         </div>
 
-        <!-- Color Section (Moved up) -->
-        <div v-if="parsedColors.length" class="color-section compact-colors">
-          <h3 class="section-title small">Available Patterns & Colors</h3>
-          <div class="color-options">
-            <div 
-              v-for="color in parsedColors" 
-              :key="color.id"
-              class="color-option-wrapper"
-              @click="selectColor(color.id)"
-            >
-              <div 
-                class="color-swatch"
-                :class="{ selected: selectedColorId === color.id, 'out-of-stock': !color.inStock, 'has-image': color.image }"
-                :style="!color.image ? { backgroundColor: color.hex } : {}"
-              >
-                <div v-if="color.image" class="heritage-img" :class="{ loaded: colorImg }"><div class="heritage-img-shimmer"></div><img :src="color.image" :alt="color.name" class="variant-img" loading="lazy" @load="onColorImgLoad" @error="onColorImgErr" /></div>
-              </div>
-              <span class="color-name-label">{{ color.name }}</span>
-              <span v-if="!color.inStock" class="variant-oos">Sold Out</span>
-            </div>
-          </div>
-        </div>
-        
         <div class="category-module">
           <span class="category-label">{{ product.categoryName }}</span>
         </div>
 
         <!-- Artisan Section -->
-        <div class="artisan-section-mini" @click="$emit('go-tailor', { id: product.owner_id, username: product.owner_username, first_name: product.first_name, avatar: product.owner_avatar })">
+        <div class="artisan-section-mini" @click="$emit('go-tailor', { id: product.owner_id, username: product.owner_username, first_name: product.owner_first_name || product.first_name, avatar: product.owner_avatar })">
           <div class="heritage-img" :class="{ loaded: artisanImg }"><div class="heritage-img-shimmer"></div><img :src="product.owner_avatar" class="artisan-avatar-mini" loading="lazy" @load="onArtisanImgLoad" @error="onArtisanImgErr" /></div>
           <div class="artisan-info-mini">
             <span class="artisan-label">Sold by</span>
-            <span class="artisan-name">{{ product.first_name || product.owner_username }}</span>
+            <span class="artisan-name">{{ product.owner_first_name || product.first_name || product.owner_username }}</span>
           </div>
           <button class="view-artisan-btn">
             View Profile
@@ -606,20 +683,30 @@ const shareProduct = async () => {
           </div>
         </div>
 
-        <!-- Size Selection -->
-        <div class="selection-section">
-          <h3 class="section-title">Select Size</h3>
-          <div class="size-options">
-            <button 
-              v-for="size in sizes" 
-              :key="size"
-              class="size-btn"
-              :class="{ selected: selectedSize === size }"
-              @click="selectedSize = size"
-            >
-              {{ size }}
+        <!-- Measurements (fit profile lives in localStorage, guest-friendly) -->
+        <div class="measurements-card">
+          <div class="measurements-card-head">
+            <div>
+              <h3 class="section-title">My Measurements</h3>
+              <p class="measurements-card-sub">Saved on this device — no account needed.</p>
+            </div>
+            <button type="button" class="measurements-open-btn" @click="openMeasurements">
+              {{ hasSavedMeasurements ? 'Edit' : 'Add measurements' }}
             </button>
           </div>
+          <template v-if="hasSavedMeasurements">
+            <p class="measurements-summary">{{ measurementSummary || 'Measurements saved on this device.' }}</p>
+            <div v-if="recommendation.size" class="measurements-rec">
+              <span class="measurements-rec-badge" :class="{ custom: recommendation.needsCustom }">
+                Recommended size: {{ recommendation.size }}
+              </span>
+              <span class="measurements-rec-reason">{{ recommendation.reason }}</span>
+            </div>
+            <p v-else class="measurements-rec-reason">{{ recommendation.reason }}</p>
+          </template>
+          <p v-else class="measurements-empty-copy">
+            Add your chest and waist to get a personalised size recommendation in the Try Room.
+          </p>
         </div>
 
         <!-- The Story (Moved here) -->
@@ -688,28 +775,21 @@ const shareProduct = async () => {
           </div>
         </div>
 
-        <!-- Similar Products Section -->
-        <div v-if="similarProducts.length > 0" class="similar-products-section">
-          <h3 class="section-title">Similar Heritage</h3>
-          <div class="similar-scroll-container">
-            <ProductCard 
-              v-for="item in similarProducts" 
-              :key="item.id" 
-              :product="item" 
-              loading="lazy"
-              class="similar-card"
-              @select="$emit('go-details', item)"
-              @toggle-like="(p) => $emit('toggle-favorite', p)"
-            />
-          </div>
-        </div>
+        <!-- Designs Like This (Thread scroller) -->
+        <ThreadScroller
+          :product-id="product.id"
+          :limit="12"
+          title="Designs like this"
+          :favorite-items="favoriteItems"
+          @toggle-like="(p) => $emit('toggle-favorite', p)"
+        />
 
         <!-- Padding for sticky bottom bar -->
         <div class="bottom-spacer"></div>
       </div>
 
-      <!-- IMAGE SECTION (Right on PC) -->
-      <div class="image-section">
+      <!-- IMAGE SECTION (Right on PC) — Try Room live preview -->
+      <div class="image-section try-room-section">
         <div class="top-bar">
           <button class="back-btn" @click="$emit('go-back')">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m15 18-6-6 6-6"/></svg>
@@ -731,29 +811,16 @@ const shareProduct = async () => {
             </button>
           </div>
         </div>
-        <div class="main-image-container" :class="{ 'img-loaded': mainImageLoaded }">
-          <div v-if="!mainImageLoaded" class="main-img-shimmer"></div>
-          <img :src="currentVariant.image || product.image" :alt="product.name" class="main-image" :class="{ 'img-reveal': mainImageLoaded }" @load="mainImageLoaded = true" />
-          
-          <!-- Image Gallery Thumbnails -->
-          <div v-if="gallery.length > 0" class="image-gallery-nav">
-            <div 
-              class="thumb-wrapper" 
-              :class="{ active: (currentVariant.image || product.image) === product.image }"
-              @click="selectedColorId = null"
-            >
-              <div class="heritage-img" :class="{ loaded: thumb1Img }"><div class="heritage-img-shimmer"></div><img :src="product.image" class="thumb-img" loading="lazy" @load="onThumb1ImgLoad" @error="onThumb1ImgErr" /></div>
-            </div>
-            <div 
-              v-for="(img, idx) in gallery" 
-              :key="idx" 
-              class="thumb-wrapper"
-              @click="product.image = img; selectedColorId = null"
-            >
-              <div class="heritage-img" :class="{ loaded: thumb2Img }"><div class="heritage-img-shimmer"></div><img :src="img" class="thumb-img" loading="lazy" @load="onThumb2ImgLoad" @error="onThumb2ImgErr" /></div>
-            </div>
-          </div>
-        </div>
+
+        <TryRoom
+          :product="product"
+          :recommended-size="recommendedSize"
+          :gallery="gallery"
+          @update:selection="handleSelectionUpdate"
+          @add-to-cart="handleTryRoomAddToCart"
+          @book="handleTryRoomBook"
+          @open-measurements="openMeasurements"
+        />
       </div>
     </div>
 
@@ -795,18 +862,20 @@ const shareProduct = async () => {
           </button>
           <button 
             class="add-cart-btn" 
-            :class="{ disabled: !currentVariant.inStock || product.status === 'Out of Stock' }"
-            @click="!(!currentVariant.inStock || product.status === 'Out of Stock') && $emit('add-to-cart', product, { size: selectedSize, color: currentVariant.name })"
+            :class="{ disabled: !trySelectionInStock }"
+            :aria-disabled="!trySelectionInStock"
+            @click="handleBottomAddToCart"
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
           </button>
           <button 
             class="connect-btn" 
-            :class="{ disabled: !currentVariant.inStock || product.status === 'Out of Stock' }"
-            @click="connectToWhatsApp(false)"
+            :class="{ disabled: !trySelectionInStock }"
+            :aria-disabled="!trySelectionInStock"
+            @click="handleBottomOrder"
           >
             Order
-            <svg v-if="currentVariant.inStock && product.status !== 'Out of Stock'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.79 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            <svg v-if="trySelectionInStock" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.79 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
           </button>
         </div>
       </div>
@@ -818,6 +887,119 @@ const shareProduct = async () => {
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
        </button>
     </div>
+
+    <!-- Body Measurements Modal -->
+    <Teleport to="body">
+      <div v-if="showMeasurements" class="pd-modal-overlay" @click.self="closeMeasurements">
+        <div class="pd-modal" role="dialog" aria-modal="true" aria-labelledby="pd-measurements-title">
+          <div class="pd-modal-head">
+            <div>
+              <span class="pd-modal-eyebrow">Try Room fit profile</span>
+              <h2 id="pd-measurements-title" class="pd-modal-title">Body Measurements</h2>
+            </div>
+            <button type="button" class="pd-modal-close" aria-label="Close measurements" @click="closeMeasurements">✕</button>
+          </div>
+          <MeasurementsForm
+            :initial-measurements="measurements"
+            show-cancel
+            @saved="handleMeasurementsSaved"
+            @cleared="handleMeasurementsCleared"
+            @cancel="closeMeasurements"
+          />
+          <div class="pd-modal-foot">
+            <button type="button" class="pd-modal-done" @click="closeMeasurements">Done</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Book This Design Modal -->
+      <div v-if="showBooking && bookingSelection" class="pd-modal-overlay" @click.self="closeBooking">
+        <div class="pd-modal" role="dialog" aria-modal="true" aria-labelledby="pd-booking-title">
+          <div class="pd-modal-head">
+            <div>
+              <span class="pd-modal-eyebrow">Your Try Room selection</span>
+              <h2 id="pd-booking-title" class="pd-modal-title">Book this design</h2>
+            </div>
+            <button type="button" class="pd-modal-close" aria-label="Close booking" @click="closeBooking">✕</button>
+          </div>
+
+          <div class="booking-summary">
+            <div class="booking-row"><span>Design</span><strong>{{ product.name }}</strong></div>
+            <div class="booking-row"><span>Fabric</span><strong>{{ bookingSelection.fabric }}</strong></div>
+            <div class="booking-row"><span>Color</span><strong>{{ bookingSelection.color }}</strong></div>
+            <div class="booking-row"><span>Size</span><strong>{{ bookingSelection.size }}</strong></div>
+            <div class="booking-row total"><span>Total</span><strong class="booking-price">{{ bookingSelection.price }}</strong></div>
+          </div>
+
+          <div v-if="measurementSummary || recommendedSize" class="booking-measurements">
+            <span class="booking-measurements-label">Saved on this device</span>
+            <span v-if="measurementSummary">{{ measurementSummary }}</span>
+            <span v-if="recommendedSize" class="booking-rec">Recommended size: {{ recommendedSize }}</span>
+          </div>
+
+          <template v-if="!isGuest">
+            <div class="booking-mode-tabs" role="tablist" aria-label="Booking mode">
+              <button
+                type="button"
+                role="tab"
+                class="booking-tab"
+                :class="{ active: bookingMode === 'order' }"
+                :aria-selected="bookingMode === 'order'"
+                @click="bookingMode = 'order'; bookingError = ''"
+              >
+                Place order
+              </button>
+              <button
+                type="button"
+                role="tab"
+                class="booking-tab"
+                :class="{ active: bookingMode === 'negotiate' }"
+                :aria-selected="bookingMode === 'negotiate'"
+                @click="bookingMode = 'negotiate'; bookingError = ''"
+              >
+                Negotiate price
+              </button>
+            </div>
+
+            <div v-if="bookingMode === 'negotiate'" class="booking-offer-row">
+              <label for="booking-offer" class="booking-label">
+                Your offer{{ bookingSelection.currency ? ` (${bookingSelection.currency})` : '' }}
+              </label>
+              <input
+                id="booking-offer"
+                v-model="bookingOffer"
+                type="number"
+                inputmode="decimal"
+                class="booking-offer-input"
+                placeholder="Enter amount"
+                @input="bookingError = ''"
+              />
+            </div>
+
+            <p v-if="bookingError" class="booking-error" role="alert">{{ bookingError }}</p>
+
+            <div class="booking-actions">
+              <button type="button" class="booking-primary" @click="submitBooking">
+                {{ bookingMode === 'negotiate' ? 'Send offer via WhatsApp' : 'Place order & open WhatsApp' }}
+              </button>
+              <button type="button" class="booking-secondary" @click="closeBooking">Cancel</button>
+            </div>
+          </template>
+
+          <template v-else>
+            <p class="booking-guest-note">
+              You're browsing as a guest. Send this fitted variant straight to the designer
+              on WhatsApp, or sign in to save the order to your account.
+            </p>
+            <p v-if="bookingError" class="booking-error" role="alert">{{ bookingError }}</p>
+            <div class="booking-actions">
+              <button type="button" class="booking-primary" @click="submitBooking">Enquire via WhatsApp</button>
+              <button type="button" class="booking-secondary" @click="goLoginFromBooking">Sign in to book</button>
+            </div>
+          </template>
+        </div>
+      </div>
+    </Teleport>
 
     <!-- Custom Global Dialog -->
     <BaseDialog 
@@ -1865,5 +2047,428 @@ const shareProduct = async () => {
 
 .fav-btn svg.filled {
   filter: drop-shadow(0 0 8px var(--accent-glow));
+}
+
+/* ---------------------------------------------------------------------------
+   Try Room embedding
+--------------------------------------------------------------------------- */
+.try-room-section {
+  height: 72vh;
+  min-height: 560px;
+  align-items: stretch;
+  justify-content: flex-start;
+}
+
+.try-room-section :deep(.try-stage) {
+  padding-top: 84px;
+}
+
+.try-room-section .top-bar {
+  pointer-events: none;
+}
+
+.try-room-section .top-bar .back-btn,
+.try-room-section .top-bar .action-btns {
+  pointer-events: auto;
+}
+
+@media (min-width: 768px) {
+  .try-room-section {
+    height: 100%;
+    min-height: 0;
+  }
+  .try-room-section :deep(.try-stage) {
+    padding-top: 88px;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Measurements card
+--------------------------------------------------------------------------- */
+.measurements-card {
+  margin-bottom: 32px;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--wood-walnut);
+  border: 1px solid var(--glass-border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.measurements-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.measurements-card .section-title {
+  margin: 0 0 4px;
+}
+
+.measurements-card-sub {
+  margin: 0;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.measurements-open-btn {
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: rgba(217, 119, 6, 0.16);
+  border: 1px solid rgba(217, 119, 6, 0.45);
+  color: var(--text-amber);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+
+.measurements-open-btn:hover {
+  border-color: var(--accent-amber);
+}
+
+.measurements-summary {
+  margin: 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.5;
+}
+
+.measurements-rec {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.measurements-rec-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(22, 101, 52, 0.35);
+  border: 1px solid rgba(74, 222, 128, 0.45);
+  color: #BBF7D0;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.measurements-rec-badge.custom {
+  background: rgba(180, 83, 9, 0.3);
+  border-color: rgba(251, 191, 36, 0.5);
+  color: #FDE68A;
+}
+
+.measurements-rec-reason {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.measurements-empty-copy {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+/* ---------------------------------------------------------------------------
+   Modals (measurements + booking)
+--------------------------------------------------------------------------- */
+.pd-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(5, 3, 2, 0.72);
+  backdrop-filter: blur(8px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.pd-modal {
+  width: 100%;
+  max-width: 560px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  background: var(--wood-deep);
+  border: 1px solid var(--glass-border);
+  border-radius: 22px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  color: var(--text-primary);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  -webkit-overflow-scrolling: touch;
+}
+
+.pd-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pd-modal-eyebrow {
+  display: block;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-amber);
+  margin-bottom: 4px;
+}
+
+.pd-modal-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.pd-modal-close {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--glass-border);
+  background: var(--wood-walnut);
+  color: var(--text-primary);
+  font-size: 14px;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.pd-modal-close:hover {
+  border-color: var(--accent-amber);
+}
+
+.pd-modal-foot {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.pd-modal-done {
+  min-height: 44px;
+  padding: 10px 20px;
+  border-radius: 14px;
+  border: 1px solid var(--accent-amber);
+  background: rgba(217, 119, 6, 0.14);
+  color: var(--text-amber);
+  font-weight: 800;
+  font-size: 13px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.booking-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--wood-walnut);
+  border: 1px solid var(--glass-border);
+}
+
+.booking-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.booking-row strong {
+  color: var(--text-primary);
+  font-weight: 700;
+  text-align: right;
+}
+
+.booking-row.total {
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  align-items: baseline;
+}
+
+.booking-price {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 17px;
+  color: var(--price-text);
+}
+
+.booking-measurements {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(217, 119, 6, 0.08);
+  border: 1px solid rgba(217, 119, 6, 0.25);
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.booking-measurements-label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-amber);
+}
+
+.booking-rec {
+  color: #BBF7D0;
+  font-weight: 700;
+}
+
+.booking-mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.booking-tab {
+  min-height: 46px;
+  border-radius: 14px;
+  border: 1.5px solid var(--glass-border);
+  background: var(--wood-walnut);
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.booking-tab.active {
+  border-color: var(--accent-amber);
+  background: rgba(217, 119, 6, 0.14);
+  color: var(--text-amber);
+  box-shadow: 0 0 14px rgba(217, 119, 6, 0.18);
+}
+
+.booking-offer-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.booking-label {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.booking-offer-input {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 14px;
+  border: 2px solid var(--input-border);
+  background: var(--input-bg);
+  color: var(--input-text);
+  padding: 10px 14px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 16px;
+  font-weight: 700;
+  outline: none;
+}
+
+.booking-offer-input:focus {
+  border-color: var(--accent-amber);
+  box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.18);
+}
+
+.booking-error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(127, 29, 29, 0.35);
+  border: 1px solid rgba(248, 113, 113, 0.4);
+  color: #FCA5A5;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.booking-guest-note {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.booking-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.booking-primary {
+  min-height: 50px;
+  padding: 12px 18px;
+  border-radius: 14px;
+  border: 1px solid rgba(74, 222, 128, 0.35);
+  background: linear-gradient(135deg, #166534, #15803d);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 0 18px rgba(22, 101, 52, 0.35);
+  touch-action: manipulation;
+}
+
+.booking-primary:hover {
+  filter: brightness(1.08);
+}
+
+.booking-secondary {
+  min-height: 50px;
+  padding: 12px 18px;
+  border-radius: 14px;
+  border: 1px solid var(--glass-border);
+  background: var(--wood-walnut);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+@media (min-width: 480px) {
+  .booking-actions {
+    flex-direction: row-reverse;
+  }
+  .booking-primary {
+    flex: 1;
+  }
+}
+
+.pd-modal-close:focus-visible,
+.pd-modal-done:focus-visible,
+.booking-tab:focus-visible,
+.booking-offer-input:focus-visible,
+.booking-primary:focus-visible,
+.booking-secondary:focus-visible,
+.measurements-open-btn:focus-visible {
+  outline: 2px solid var(--text-amber);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .booking-primary:hover {
+    filter: none;
+  }
 }
 </style>

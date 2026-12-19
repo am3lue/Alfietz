@@ -2,6 +2,7 @@
 <script setup>
 import { ref, watch } from 'vue'
 import ProductCard from './ProductCard.vue'
+import ThreadScroller from './ThreadScroller.vue'
 import SellerCard from './SellerCard.vue'
 import BrandBanner from '../layout/BrandBanner.vue'
 import SectionHeader from '../layout/SectionHeader.vue'
@@ -23,6 +24,7 @@ const props = defineProps({
   exploreItems: { type: Array, default: () => [] },
   appReviews: { type: Array, default: () => [] },
   portfolioUpdates: { type: Array, default: () => [] },
+  favoriteItems: { type: Array, default: () => [] },
   isLoading: { type: Boolean, default: false }
 })
 
@@ -151,6 +153,15 @@ const handleSearch = () => {
         />
       </div>
     </section>
+
+    <!-- Following The Thread (Personalised / Trending) -->
+    <ThreadScroller
+      class="home-thread"
+      title="Following the thread"
+      :limit="12"
+      :favorite-items="favoriteItems"
+      @toggle-like="(p) => $emit('toggle-like', p)"
+    />
 
     <!-- Trending Sellers Section -->
     <section class="section">
@@ -315,6 +326,10 @@ const handleSearch = () => {
   padding: 24px 24px 40px 24px;
   max-width: 1200px;
   margin: 0 auto;
+}
+
+.home-thread {
+  margin-bottom: 40px;
 }
 
 /* Search Bar (Ancestral Tech) */

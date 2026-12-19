@@ -882,6 +882,7 @@ const handleCartCheckout = (group) => {
   
   group.items.forEach(item => {
     message += `${diamond} *${item.name}* (${item.price})\n`;
+    if (item.selectedFabric) message += `   Fabric: ${item.selectedFabric}\n`;
     if (item.selectedSize) message += `   Size: ${item.selectedSize}\n`;
     if (item.selectedColor) message += `   Color: ${item.selectedColor}\n`;
   });
@@ -918,8 +919,12 @@ const handleAddToCart = (product, options = {}) => {
   const cartItem = {
     ...product,
     cartId: cartId,
+    price: options.price || product.price,
+    image: options.image || product.image,
     selectedSize: options.size || '',
-    selectedColor: options.color || ''
+    selectedColor: options.color || '',
+    selectedFabric: options.fabric || '',
+    selectedVariantId: options.variantId || null
   };
   cartItems.value.push(cartItem);
   setStored('cart_items', cartItems.value);

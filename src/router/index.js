@@ -16,6 +16,8 @@ const routes = [
   { path: '/cart', name: 'cart', component: () => import('../components/shop/Cart.vue') },
   { path: '/category-list', name: 'category-list', component: () => import('../components/shop/CategoryList.vue') },
   { path: '/@:username', name: 'tailor-details', component: () => import('../components/shop/TailorDetails.vue') },
+  { path: '/studio/editor', name: 'studio-editor', component: () => import('../components/shop/StudioEditor.vue') },
+  { path: '/studio/claim', name: 'studio-claim', component: () => import('../components/shop/StudioClaim.vue') },
   { path: '/upload-work', name: 'upload-work', component: () => import('../components/shop/UploadWork.vue') },
   { path: '/search', name: 'search', component: () => import('../components/shop/SearchPage.vue') },
   { path: '/search-results', name: 'search-results', component: () => import('../components/shop/SearchResults.vue') },
@@ -76,7 +78,8 @@ router.beforeEach((to, from) => {
   const authRoutes = [
     'profile', 'chats', 'chat-detail', 'edit-profile', 
     'settings', 'tailor-console', 'orders', 'upload-work',
-    'notifications', 'write-review', 'app-review', 'negotiations'
+    'notifications', 'write-review', 'app-review', 'negotiations',
+    'studio-editor', 'studio-claim'
   ]
 
   if (authRoutes.includes(to.name) && isGuest) {

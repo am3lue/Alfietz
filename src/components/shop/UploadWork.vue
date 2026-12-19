@@ -1,5 +1,6 @@
 <script setup>
 import { ref, onMounted, watch } from 'vue'
+import { db } from '../../db/client'
 const props = defineProps({
   categories: {
     type: Array,
@@ -25,8 +26,102 @@ const productData = ref({
   status: 'In Stock',
   colors: [], // { hex: string, name: string, image: string, inStock: boolean, isUploading: boolean }
   image: 'https://images.unsplash.com/photo-1598300042247-d088f8ab3a91?q=80&w=800',
-  gallery: [] // Array of image URLs
+  gallery: [], // Array of image URLs
+  tags: [] // { category: 'style'|'material'|'occasion'|'color', value: string }
 })
+
+const TAG_CATEGORIES = [
+  { key: 'style', label: 'Style' },
+  { key: 'material', label: 'Material' },
+  { key: 'occasion', label: 'Occasion' },
+  { key: 'color', label: 'Color' }
+]
+
+const FALLBACK_TAGS = {
+  style: ['ankara', 'kente', 'kitenge', 'shweshwe', 'dashiki', 'modern', 'traditional', 'bespoke'],
+  material: ['cotton', 'silk', 'linen', 'leather', 'wax print', 'beads'],
+  occasion: ['wedding', 'everyday', 'formal', 'festival', 'ceremony', 'party'],
+  color: ['black', 'white', 'gold', 'indigo', 'red', 'green', 'blue', 'multicolor']
+}
+
+const availableTags = ref({ ...FALLBACK_TAGS })
+const customTagInputs = ref({ style: '', material: '', occasion: '', color: '' })
+
+const formatTagLabel = (value) => String(value || '')
+  .replace(/\b\w/g, (c) => c.toUpperCase())
+
+const normalizeTagValue = (value) => String(value || '')
+  .trim()
+  .toLowerCase()
+  .replace(/\s+/g, ' ')
+  .slice(0, 32)
+
+const parseTags = (p) => {
+  const parseEntry = (entry) => {
+    if (!entry) return null
+    if (typeof entry === 'string') {
+      const idx = entry.indexOf(':')
+      if (idx > 0) {
+        const category = entry.slice(0, idx).trim().toLowerCase()
+        const value = normalizeTagValue(entry.slice(idx + 1))
+        if (TAG_CATEGORIES.some((c) => c.key === category) && value) {
+          return { category, value }
+        }
+      }
+      const value = normalizeTagValue(entry)
+      return value ? { category: 'style', value } : null
+    }
+    if (typeof entry === 'object') {
+      const category = String(entry.category || entry.type || 'style').toLowerCase()
+      const value = normalizeTagValue(entry.value || entry.tag || entry.name || '')
+      if (!value) return null
+      return {
+        category: TAG_CATEGORIES.some((c) => c.key === category) ? category : 'style',
+        value
+      }
+    }
+    return null
+  }
+
+  let source = p?.tags
+  if (!Array.isArray(source) && p?.tags_json) {
+    try {
+      source = JSON.parse(p.tags_json)
+    } catch {
+      source = []
+    }
+  }
+  if (!Array.isArray(source)) return []
+
+  const result = []
+  const seen = new Set()
+  for (const item of source) {
+    const parsed = parseEntry(item)
+    if (!parsed) continue
+    const key = `${parsed.category}:${parsed.value}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    result.push(parsed)
+  }
+  return result
+}
+
+const loadAvailableTags = async () => {
+  try {
+    const res = await db.runAction('get_product_tags')
+    const grouped = res?.grouped
+    if (!grouped) return
+    const next = { ...FALLBACK_TAGS }
+    for (const { key } of TAG_CATEGORIES) {
+      const values = (grouped[key] || []).map((t) => (typeof t === 'string' ? t : t.value))
+        .filter(Boolean)
+      if (values.length) next[key] = [...new Set(values)]
+    }
+    availableTags.value = next
+  } catch (e) {
+    console.warn('[UploadWork] Using fallback tag options:', e)
+  }
+}
 
 const populateForm = (p) => {
   if (!p) {
@@ -40,7 +135,8 @@ const populateForm = (p) => {
       status: 'In Stock',
       colors: [],
       image: 'https://images.unsplash.com/photo-1598300042247-d088f8ab3a91?q=80&w=800',
-      gallery: []
+      gallery: [],
+      tags: []
     }
     return
   }
@@ -70,6 +166,9 @@ const populateForm = (p) => {
     try {
       colors = JSON.parse(p.variants_json).map(c => ({
         ...c,
+        name: c.name ?? c.color ?? c.colour ?? '',
+        hex: c.hex ?? '',
+        inStock: c.inStock !== undefined ? c.inStock : (c.stock !== null && c.stock !== undefined ? c.stock > 0 : true),
         isUploading: false
       }))
     } catch (e) {
@@ -97,12 +196,14 @@ const populateForm = (p) => {
     status: p.status || 'In Stock',
     colors: colors,
     image: p.image || 'https://images.unsplash.com/photo-1598300042247-d088f8ab3a91?q=80&w=800',
-    gallery: gallery
+    gallery: gallery,
+    tags: parseTags(p)
   }
 }
 
 onMounted(() => {
   populateForm(props.editingProduct)
+  loadAvailableTags()
 })
 
 watch(() => props.editingProduct, (newVal) => {
@@ -203,6 +304,45 @@ const removeColor = (index) => {
   productData.value.colors.splice(index, 1)
 }
 
+const isTagSelected = (category, value) => {
+  const normalized = normalizeTagValue(value)
+  return productData.value.tags.some((t) => t.category === category && t.value === normalized)
+}
+
+const toggleTag = (category, value) => {
+  const normalized = normalizeTagValue(value)
+  if (!normalized) return
+  const index = productData.value.tags.findIndex(
+    (t) => t.category === category && t.value === normalized
+  )
+  if (index >= 0) {
+    productData.value.tags.splice(index, 1)
+  } else if (productData.value.tags.length < 20) {
+    productData.value.tags.push({ category, value: normalized })
+  }
+}
+
+const addCustomTag = (category) => {
+  const value = normalizeTagValue(customTagInputs.value[category])
+  if (!value) return
+  if (!isTagSelected(category, value)) {
+    if (productData.value.tags.length >= 20) {
+      errorMessage.value = 'You can add up to 20 tags per design.'
+      return
+    }
+    productData.value.tags.push({ category, value })
+  }
+  customTagInputs.value[category] = ''
+  errorMessage.value = ''
+}
+
+const removeTag = (tag) => {
+  const index = productData.value.tags.findIndex(
+    (t) => t.category === tag.category && t.value === tag.value
+  )
+  if (index >= 0) productData.value.tags.splice(index, 1)
+}
+
 const handleSubmit = () => {
   if (!productData.value.name || !productData.value.price || !productData.value.category_id) {
     errorMessage.value = 'Please fill in Name, Price, and Category.'
@@ -233,7 +373,8 @@ ${productData.value.description}
     price: `TSh ${(Number(productData.value.price) || 0).toLocaleString()}`,
     description: enrichedDescription,
     variants_json: JSON.stringify(productData.value.colors),
-    gallery_json: JSON.stringify(productData.value.gallery)
+    gallery_json: JSON.stringify(productData.value.gallery),
+    tags: productData.value.tags.map((t) => ({ category: t.category, value: t.value }))
   }
   
   emit('upload', formattedData)
@@ -415,6 +556,57 @@ ${productData.value.description}
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
               </button>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Design Tags Section -->
+      <section class="form-section tags-section">
+        <label class="section-label">Design Tags</label>
+        <p class="tags-hint">Tag the style, material, occasion, and colors so clients can find this piece in the Thread.</p>
+
+        <div v-for="cat in TAG_CATEGORIES" :key="cat.key" class="tag-category-block">
+          <label class="tag-category-label">{{ cat.label }}</label>
+          <div class="tag-chip-row">
+            <button
+              v-for="value in availableTags[cat.key]"
+              :key="value"
+              type="button"
+              class="tag-chip"
+              :class="{ selected: isTagSelected(cat.key, value) }"
+              :aria-pressed="isTagSelected(cat.key, value)"
+              @click="toggleTag(cat.key, value)"
+            >
+              {{ formatTagLabel(value) }}
+            </button>
+          </div>
+          <div class="tag-custom-row">
+            <input
+              type="text"
+              v-model="customTagInputs[cat.key]"
+              class="tag-custom-input"
+              :placeholder="`Add custom ${cat.label.toLowerCase()} tag`"
+              maxlength="32"
+              @keyup.enter.prevent="addCustomTag(cat.key)"
+            />
+            <button type="button" class="tag-add-btn" @click="addCustomTag(cat.key)">Add</button>
+          </div>
+        </div>
+
+        <div v-if="productData.tags.length" class="selected-tags">
+          <span class="selected-tags-label">Selected ({{ productData.tags.length }}/20)</span>
+          <div class="tag-chip-row">
+            <button
+              v-for="tag in productData.tags"
+              :key="`${tag.category}:${tag.value}`"
+              type="button"
+              class="tag-chip selected removable"
+              @click="removeTag(tag)"
+            >
+              <span class="tag-chip-cat">{{ tag.category }}</span>
+              {{ formatTagLabel(tag.value) }}
+              <span class="tag-remove-x">×</span>
+            </button>
           </div>
         </div>
       </section>
@@ -1198,5 +1390,147 @@ input:checked + .slider:before { transform: translateX(14px); }
 
 .hidden-input {
   display: none;
+}
+
+/* Design Tags */
+.tags-section {
+  gap: 16px;
+}
+
+.tags-hint {
+  margin: -8px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.tag-category-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tag-category-label {
+  font-size: 11px !important;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--accent-amber);
+  position: static !important;
+  background: transparent !important;
+  padding: 0 !important;
+}
+
+.tag-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--glass-border);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-muted);
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tag-chip:hover {
+  border-color: var(--accent-amber);
+  color: var(--text-primary);
+}
+
+.tag-chip.selected {
+  background: rgba(217, 119, 6, 0.18);
+  border-color: var(--accent-amber);
+  color: var(--text-primary);
+  box-shadow: 0 0 10px var(--accent-glow);
+}
+
+.tag-chip.removable {
+  padding-right: 10px;
+}
+
+.tag-chip-cat {
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--accent-amber);
+  opacity: 0.9;
+}
+
+.tag-remove-x {
+  font-size: 14px;
+  line-height: 1;
+  color: var(--text-muted);
+}
+
+.tag-custom-row {
+  display: flex;
+  gap: 10px;
+}
+
+.tag-custom-input {
+  flex: 1;
+  min-width: 0;
+  background: var(--input-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  padding: 11px 14px;
+  color: var(--text-primary);
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.tag-custom-input:focus {
+  border-color: var(--accent-amber);
+}
+
+.tag-custom-input::placeholder {
+  color: var(--input-placeholder);
+}
+
+.tag-add-btn {
+  background: var(--wood-walnut);
+  border: 1px solid var(--glass-border);
+  color: var(--accent-amber);
+  border-radius: 12px;
+  padding: 0 18px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.tag-add-btn:hover {
+  background: var(--accent-amber);
+  color: white;
+  border-color: var(--accent-amber);
+}
+
+.selected-tags {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--glass-border);
+}
+
+.selected-tags-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
 }
 </style>
