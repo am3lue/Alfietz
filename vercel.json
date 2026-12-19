@@ -112,11 +112,6 @@
       "source": "/home",
       "destination": "/",
       "status": 301
-    },
-    {
-      "source": "/(?!api/signup|favicon|manifest|robots|sitemap|og-image|hero)(:path+)",
-      "destination": "/",
-      "status": 301
     }
   ],
   "routes": [
@@ -131,8 +126,5 @@
       "methods": ["GET"],
       "destination": "/index.html"
     }
-  ],
-  "prerender": [
-    "/"
   ]
 }
