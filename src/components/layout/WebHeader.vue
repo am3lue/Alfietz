@@ -33,9 +33,9 @@ const emit = defineEmits(['navigate', 'go-notifications', 'go-cart', 'install-ap
 
 const navItems = computed(() => {
   if (props.isGuest) {
-    return ['home', 'login']
+    return ['home', 'coming-soon', 'login']
   }
-  return ['home', 'favorites', 'chats', 'profile']
+  return ['home', 'favorites', 'chats', 'profile', 'coming-soon']
 })
 
 const isScrolled = ref(false)
