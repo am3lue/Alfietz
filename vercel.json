@@ -111,7 +111,7 @@
     {
       "source": "/home",
       "destination": "/",
-      "status": 301
+      "statusCode": 301
     }
   ],
   "routes": [
