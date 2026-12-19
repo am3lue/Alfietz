@@ -12,7 +12,7 @@ import {
   clearTryRoomSelection,
   tryRoomStorageKey,
 } from '../src/utils/tryRoom.js'
-import { normalizeVariants } from '../api/actions/products.js'
+import { normalizeVariants } from '../src/server/actions/products.js'
 
 function installMemoryStorage() {
   const store = new Map()

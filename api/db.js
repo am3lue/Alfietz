@@ -18,24 +18,24 @@ const projectRoot = path.resolve(__dirname, '..')
 dotenv.config({ path: path.resolve(projectRoot, '.env') })
 dotenv.config({ path: path.resolve(projectRoot, '.env.local') })
 
-import { resolveCurrentUserId, executeTurso, sanitize } from './lib/auth.js'
-import { checkRateLimit } from './lib/rateLimit.js'
-import { createHttpClient } from './lib/db.js'
+import { resolveCurrentUserId, executeTurso, sanitize } from '../server/lib/auth.js'
+import { checkRateLimit } from '../server/lib/rateLimit.js'
+import { createHttpClient } from '../server/lib/db.js'
 
 // ---- Action module imports ----
-import * as authActions from './actions/auth.js'
-import * as productActions from './actions/products.js'
-import * as orderActions from './actions/orders.js'
-import * as chatActions from './actions/chat.js'
-import * as negotiationActions from './actions/negotiations.js'
-import * as userActions from './actions/users.js'
-import * as notificationActions from './actions/notifications.js'
-import * as reviewActions from './actions/reviews.js'
-import * as tailorActions from './actions/tailor.js'
-import * as searchActions from './actions/search.js'
-import * as likesActions from './actions/likes.js'
-import * as studioActions from './actions/studio.js'
-import * as tagActions from './actions/tags.js'
+import * as authActions from '../server/actions/auth.js'
+import * as productActions from '../server/actions/products.js'
+import * as orderActions from '../server/actions/orders.js'
+import * as chatActions from '../server/actions/chat.js'
+import * as negotiationActions from '../server/actions/negotiations.js'
+import * as userActions from '../server/actions/users.js'
+import * as notificationActions from '../server/actions/notifications.js'
+import * as reviewActions from '../server/actions/reviews.js'
+import * as tailorActions from '../server/actions/tailor.js'
+import * as searchActions from '../server/actions/search.js'
+import * as likesActions from '../server/actions/likes.js'
+import * as studioActions from '../server/actions/studio.js'
+import * as tagActions from '../server/actions/tags.js'
 
 const ALLOWED_ORIGINS = [
   'https://alfietz.shop',
