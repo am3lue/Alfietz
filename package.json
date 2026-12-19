@@ -12,6 +12,7 @@
     "@vitejs/plugin-vue": "^5.2.4",
     "vite": "^5.4.21",
     "vue": "^3.5.30",
-    "vue-router": "^5.0.6"
+    "vue-router": "^5.0.6",
+    "@vercel/speed-insights": "^1.0.12"
   }
 }

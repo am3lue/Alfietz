@@ -25,6 +25,7 @@
     <meta name="twitter:description" content="Coming soon: Alfietz - Weaving the future of African heritage craftsmanship. Join our early-access list." />
     <meta name="twitter:image" content="/og-image.png" />
     <meta name="theme-color" content="#2A1810" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <style>
       :root {
         --wood-deep: #0D0805;
@@ -130,10 +131,56 @@
       h1, h2, h3 { font-weight: 700; color: var(--text-primary); line-height: 1.2; }
       a { text-decoration: none; color: inherit; transition: opacity 0.2s; }
       a:hover { opacity: 0.8; }
+      @keyframes float {
+        0% { transform: translateY(0); }
+        50% { transform: translateY(-8px); }
+        100% { transform: translateY(0); }
+      }
       @media (prefers-reduced-motion: reduce) {
         *, *::before, *::after { animation-duration: 0s !important; transition-duration: 0s !important; }
       }
+      .hero-visual {
+        width: 100%;
+        max-width: 520px;
+        margin-left: auto;
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+        box-shadow: rgba(0,0,0,0.3) 0px 4px 12px 0px;
+        animation: float 4s ease-in-out infinite;
+      }
+      .hero-visual img {
+        width: 100%;
+        height: auto;
+        display: block;
+      }
     </style>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "name": "Alfietz",
+            "url": "https://alfietz.shop/",
+            "logo": "https://alfietz.shop/favicon.svg",
+            "description": "Coming soon: Alfietz - Weaving the future of African heritage craftsmanship."
+          },
+          {
+            "@type": "WebSite",
+            "name": "Alfietz",
+            "url": "https://alfietz.shop/",
+            "description": "Coming soon: Alfietz - Weaving the future of African heritage craftsmanship. Join our early-access list.",
+            "potentialAction": {
+              "@type": "SearchAction",
+              "target": "https://alfietz.shop/"
+            }
+          }
+        ]
+      }
+    </script>
+    <script defer data-domain="alfietz.shop" src="https://speed-insights.vercel.app/api/v1/track"></script>
+    <link rel="preload" as="image" href="/hero.avif" fetchpriority="high" />
+    <link rel="preload" as="image" href="/hero.webp" fetchpriority="high" />
   </head>
   <body>
     <main>
@@ -151,6 +198,11 @@
             <p class="promise">Try outfits on inside the app, get suggestions, keep a closet, and share looks.</p>
             <button class="primary-btn" id="scroll-to-signup">Get Early Access</button>
           </div>
+          <picture class="hero-visual" aria-hidden="true">
+            <source srcset="/hero.avif" type="image/avif" />
+            <source srcset="/hero.webp" type="image/webp" />
+            <img src="/hero.png" width="1200" height="630" alt="Alfietz heritage fashion platform - coming soon" loading="eager" fetchpriority="high" />
+          </picture>
         </div>
       </section>
 
