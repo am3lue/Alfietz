@@ -1,93 +1,85 @@
-import { kv } from '@vercel/kv';
+// Vercel serverless function: POST /api/signup
+// Stores email + role + timestamp in Upstash Redis (REST).
+// Set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN in Vercel project settings.
+// Nothing is stored in memory — data persists across serverless invocations.
 
-// Rate limit: 5 submissions per hour per IP
-const RATE_LIMIT_WINDOW = 3600000; // 1 hour in ms
-const RATE_LIMIT_MAX = 5;
+const ROLES = ['Shopper', 'Designer', 'Tailor', 'Other']
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const LIMIT = 5 // signups per IP per hour
+
+async function redis(commands) {
+  const url = process.env.UPSTASH_REDIS_REST_URL
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN
+  if (!url || !token) throw new Error('storage-not-configured')
+  const res = await fetch(`${url}/pipeline`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(commands),
+  })
+  if (!res.ok) throw new Error('storage-error')
+  return await res.json()
+}
 
 export default async (req, res) => {
-  // Check KV is configured
-  if (!process.env.KV_REST_API_URL || !process.env.KV_REST_API_TOKEN) {
-    return res.status(503).json({ error: 'Signup storage is not configured. Please contact support.' });
-  }
-
-  // CORS Headers - minimal, no wildcard origin or credentials
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  // Minimal CORS
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS')
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
 
   if (req.method === 'OPTIONS') {
-    return res.status(200).end();
+    return res.status(200).end()
   }
 
   if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method not allowed' });
-  }
-
-  const ip = req.headers['x-forwarded-for'] || 'unknown';
-  const now = Date.now();
-
-  // Rate limit check using KV sorted set
-  const rateLimitKey = `ratelimit:${ip}`;
-  const entries = await kv.zrange(rateLimitKey, 0, -1, { withScores: true });
-  const recentEntries = entries.filter(
-    ([, score]) => now - score < RATE_LIMIT_WINDOW
-  );
-  if (recentEntries.length >= RATE_LIMIT_MAX) {
-    return res.status(429).json({ error: 'Too many submissions. Please try again in an hour.' });
+    return res.status(405).json({ error: 'Method not allowed.' })
   }
 
   // Parse body
-  let body;
+  let body
   try {
-    body = typeof req.body === 'object' ? req.body : JSON.parse(req.body || '{}');
-  } catch (e) {
-    return res.status(400).json({ error: 'Invalid request body.' });
+    body = typeof req.body === 'object' ? req.body : JSON.parse(req.body || '{}')
+  } catch {
+    return res.status(400).json({ error: 'Invalid request.' })
   }
 
-  const { email, role } = body;
-
-  // Validate required fields
-  if (!email || !role) {
-    return res.status(400).json({ error: 'Email and role are required.' });
+  // Honeypot: real visitors never fill this field. Pretend success so bots learn nothing.
+  if (typeof body.website === 'string' && body.website.trim() !== '') {
+    return res.status(200).json({ status: 'success' })
   }
 
-  // Validate email format
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!emailRegex.test(email)) {
-    return res.status(400).json({ error: 'Invalid email format.' });
+  const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
+  const role = typeof body.role === 'string' ? body.role : ''
+
+  if (!EMAIL.test(email) || email.length > 254) {
+    return res.status(400).json({ error: 'Please enter a valid email address.' })
+  }
+  if (!ROLES.includes(role)) {
+    return res.status(400).json({ error: 'Please choose a role.' })
   }
 
-  // Validate role
-  const validRoles = ['shopper', 'designer', 'tailor', 'other'];
-  if (!validRoles.includes(role)) {
-    return res.status(400).json({ error: 'Invalid role.' });
+  const forwarded = req.headers['x-forwarded-for']
+  const ip = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0].trim() || 'unknown'
+
+  try {
+    // Rate limit: INCR + EXPIRE ... NX in one pipeline call
+    const rateKey = `alfietz:rate:${ip}`
+    const rateResult = await redis([['INCR', rateKey], ['EXPIRE', rateKey, 3600, 'NX']])
+    const count = Number(rateResult.result[0].result)
+    if (count > LIMIT) {
+      return res.status(429).json({ error: 'Too many attempts. Please try again later.' })
+    }
+
+    // Duplicate detection: HSETNX returns 0 if field already exists
+    const entry = JSON.stringify({ email, role, at: new Date().toISOString() })
+    const dedupResult = await redis([['HSETNX', 'alfietz:signups', email, entry]])
+    if (Number(dedupResult.result[0].result) === 0) {
+      return res.status(409).json({ status: 'duplicate' })
+    }
+
+    return res.status(200).json({ status: 'success' })
+  } catch (error) {
+    const notConfigured = error instanceof Error && error.message === 'storage-not-configured'
+    return res.status(503).json({
+      error: notConfigured ? 'Signups are not switched on yet.' : 'We could not save your signup. Please try again.',
+    })
   }
-
-  // Check honeypot (bot-field should be empty)
-  if (body.bot_field && body.bot_field.trim()) {
-    return res.status(400).json({ error: 'Invalid submission.' });
-  }
-
-  // Check for duplicate email using KV set
-  const emailExists = await kv.sismember('signups:emails', email);
-  if (emailExists) {
-    return res.status(409).json({ status: 'duplicate', error: 'This email has already been submitted.' });
-  }
-
-  // Add new signup
-  const newSignup = {
-    id: Date.now().toString(),
-    email,
-    role,
-    submittedAt: new Date().toISOString(),
-    ip: ip.substring(0, 50)
-  };
-
-  // Store in KV
-  await kv.hset(`signup:${newSignup.id}`, newSignup);
-  await kv.sadd('signups:emails', email);
-  await kv.zadd(rateLimitKey, { [now]: now });
-  await kv.expire(rateLimitKey, 3600); // Expire rate limit key after 1 hour
-
-  // Respond with success
-  return res.status(200).json({ status: 'success', data: newSignup });
-};
+}

@@ -2,8 +2,19 @@
  * Alfietz Coming Soon - Page Copy
  * All page text and feature data in one place
  * Voice: warm, confident, heritage-aware
- * No invented features, statistics, testimonials, launch dates, or claims like "no middlemen"
+ * Only claims the Alfietz owner has approved. Do not add features not on this list.
  */
+
+/* Site */
+export const SITE = {
+  name: 'Alfietz',
+  tagline: 'Weaving the future of heritage',
+  url: 'alfietz.shop',
+}
+
+/* Roles */
+export const ROLES = ['Shopper', 'Designer', 'Tailor', 'Other']
+export type Role = (typeof ROLES)[number]
 
 /* Hero Section */
 export const hero = {
@@ -14,50 +25,62 @@ export const hero = {
 }
 
 /* Five Features */
-export const features = [
+export const FEATURES = [
   {
-    id: 'visual-try-on',
+    id: 'tryon',
+    number: '01',
+    tab: 'Try-on',
     title: 'Visual try-on',
     description: 'Test clothes in the app instead of in a fitting room, and end up with a complete outfit.',
+    caption: 'Swap pieces on the stage and see the whole outfit come together.',
   },
   {
-    id: 'outfit-suggestions',
+    id: 'suggestions',
+    number: '02',
+    tab: 'For you',
     title: 'Outfit suggestions',
     description: 'Ideas based on your preferences and an algorithm.',
+    caption: 'Outfit ideas that follow your taste.',
   },
   {
-    id: 'personal-closets',
+    id: 'closet',
+    number: '03',
+    tab: 'Closet',
     title: 'Personal closets',
     description: 'Keep your clothes in a closet, pick pieces, try them on and create outfits.',
+    caption: 'Pick pieces from your own closet and build an outfit.',
   },
   {
-    id: 'inspire-share',
+    id: 'share',
+    number: '04',
+    tab: 'Gallery',
     title: 'Inspire and share',
-    description: 'Build looks from the gallery or from tailors\' liked posts, and post them for other people to see.',
+    description: "Build looks from the gallery or from tailors' liked posts, and post them for other people to see.",
+    caption: 'Find a look you love, build it, and post yours for others.',
   },
   {
-    id: 'designer-showcase',
+    id: 'designers',
+    number: '05',
+    tab: 'Designers',
     title: 'Designer showcase',
     description: 'Designers announce their designs and show off their style as image-based combos that can be tried on.',
+    caption: 'Designers show their style as combos you can try on.',
   },
 ]
 
 /* Why Alfietz is different */
-export const whyPoints = [
+export const WHY_POINTS = [
   {
-    number: 1,
-    title: 'Fitting room, closet and runway in one app',
-    description: 'Experience fittings, organize your closet, and discover runway looks — all in one app.',
+    title: 'A fitting room, a closet and a runway in one app',
+    body: 'Try clothes on, keep your pieces together and see what designers are showing, all in one place.',
   },
   {
-    number: 2,
     title: 'Designers and clients in the same place',
-    description: 'Connect directly with designers and clients — no middlemen, no confusion.',
+    body: 'Designers show their work where people can discover it and try it on.',
   },
   {
-    number: 3,
     title: 'Try before you commit',
-    description: 'Test looks before you commit. See how everything fits before you buy.',
+    body: 'See a look on screen before you decide on it.',
   },
 ]
 
@@ -68,7 +91,7 @@ export const signup = {
   emailLabel: 'Email address',
   emailPlaceholder: 'you@email.com',
   roleLabel: 'Role',
-  consent: 'We\'ll only use your email to tell you when Alfietz opens.',
+  consent: "We'll only use your email to tell you when Alfietz opens.",
   button: 'Join Early Access',
 }
 

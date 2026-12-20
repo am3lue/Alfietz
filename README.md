@@ -11,7 +11,7 @@ vite.config.js ← Vite config
 vercel.json    ← Vercel hosting config
 README.md      ← This file
 .env.example   ← Environment variables
-api/signup.js  ← Minimal signup endpoint (Vercel KV persistent storage)
+api/signup.js  ← Minimal signup endpoint (Upstash Redis persistent storage)
 public/        ← Static assets
 src/           ← Source styles (tokens, base, animations, main)
 ```
@@ -56,15 +56,15 @@ The Vercel configuration in `vercel.json` handles:
 
 ## Signup Endpoint
 
-The `/api/signup` endpoint handles early-access signups using **Vercel KV** for persistent storage:
+The `/api/signup` endpoint handles early-access signups using **Upstash Redis** for persistent storage:
 
 - **Method**: `POST`
-- **Body**: `{ "email": "user@example.com", "role": "shopper" }`
-- **Rate limit**: 5 submissions per hour per IP (stored in KV with auto-expiry)
-- **Validation**: Email format validation, role validation (shopper/designer/tailor/other)
-- **Honeypot**: Rejects submissions with a filled `bot-field`
+- **Body**: `{ "email": "user@example.com", "role": "Shopper" }`
+- **Rate limit**: 5 submissions per hour per IP (stored in Redis with auto-expiry)
+- **Validation**: Email format validation, role validation (Shopper/Designer/Tailor/Other)
+- **Honeypot**: Rejects submissions with a filled `website` field; pretends success for bots
 - **Duplicate handling**: Returns `409` with `{ status: "duplicate" }` if email already submitted
-- **Storage**: Vercel KV (Redis-compatible, persists across serverless invocations)
+- **Storage**: Upstash Redis (REST API, persists across serverless invocations)
 
 ### Environment Variables
 
@@ -72,10 +72,17 @@ Set these in your Vercel project dashboard (Settings → Environment Variables):
 
 | Variable | Description |
 |----------|-------------|
-| `KV_REST_API_URL` | Your Vercel KV REST API URL |
-| `KV_REST_API_TOKEN` | Your Vercel KV REST API token |
+| `UPSTASH_REDIS_REST_URL` | Your Upstash Redis REST API URL |
+| `UPSTASH_REDIS_REST_TOKEN` | Your Upstash Redis REST API token |
 
 See `.env.example` for variable names. No values are committed.
+
+### Setting Up Upstash Redis
+
+1. Go to https://upstash.com and create a Redis database
+2. Copy the REST URL and REST token
+3. Add them as environment variables in your Vercel project dashboard
+4. Redeploy your project
 
 ### Signup Results
 
@@ -83,13 +90,7 @@ See `.env.example` for variable names. No values are committed.
 - `400` — missing or invalid email/role
 - `409` `{ status: "duplicate" }` — email already submitted
 - `429` — too many submissions (rate limited)
-
-## Setting Up Vercel KV
-
-1. Go to your Vercel project dashboard
-2. Go to the "Storage" tab and create a new KV database
-3. After creation, the KV integration will add `KV_REST_API_URL` and `KV_REST_API_TOKEN` to your environment variables
-4. Redeploy your project
+- `503` — storage not configured (set the environment variables)
 
 ## Restoring the Old App
 
