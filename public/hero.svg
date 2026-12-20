@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1200" role="img" aria-labelledby="heroTitle heroDesc">
+  <title id="heroTitle">Alfietz — Try it on. Style it. Share it.</title>
+  <desc id="heroDesc">An amber dress on a mannequin, with a needle and thread, a terracotta jacket and a cream top hanging nearby.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2A1810"/>
+      <stop offset="0.55" stop-color="#1A110A"/>
+      <stop offset="1" stop-color="#0D0805"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="46%" r="50%">
+      <stop offset="0" stop-color="#D97706" stop-opacity="0.55"/>
+      <stop offset="0.55" stop-color="#D97706" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#D97706" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="amber" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FBBF24"/>
+      <stop offset="1" stop-color="#B45309"/>
+    </linearGradient>
+    <linearGradient id="terra" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E2724A"/>
+      <stop offset="1" stop-color="#8E3418"/>
+    </linearGradient>
+    <linearGradient id="cream" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFF8EE"/>
+      <stop offset="1" stop-color="#CDB79F"/>
+    </linearGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8A5A38"/>
+      <stop offset="1" stop-color="#2A1810"/>
+    </linearGradient>
+    <linearGradient id="stand" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#6B4228"/>
+      <stop offset="0.5" stop-color="#C08A5B"/>
+      <stop offset="1" stop-color="#4A2C19"/>
+    </linearGradient>
+    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="46"/>
+    </filter>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="28" stdDeviation="26" flood-color="#000" flood-opacity="0.45"/>
+    </filter>
+    <pattern id="weave" width="88" height="88" patternUnits="userSpaceOnUse">
+      <rect width="88" height="88" fill="none"/>
+      <rect x="0" y="0" width="28" height="88" fill="#FBBF24" opacity="0.08"/>
+      <rect x="36" y="0" width="28" height="88" fill="#E2724A" opacity="0.1"/>
+      <rect x="72" y="0" width="8" height="88" fill="#F9F3EE" opacity="0.05"/>
+    </pattern>
+    <g id="shape-dress">
+      <path d="M-35,-112 Q0,-84 35,-112 L52,-90 L38,-30 Q62,40 90,132 L-90,132 Q-62,40 -38,-30 L-52,-90 Z"/>
+      <path d="M-30,-20 Q0,-6 30,-20 M-22,20 L-40,128 M0,20 L0,130 M22,20 L40,128" fill="none" stroke="#2A1810" stroke-opacity="0.45" stroke-width="3"/>
+    </g>
+    <g id="shape-jacket">
+      <path d="M-72,-84 L-28,-100 L0,-60 L28,-100 L72,-84 L104,-20 L70,-6 L54,-30 L54,96 L-54,96 L-54,-30 L-70,-6 L-104,-20 Z"/>
+      <path d="M-28,-100 L0,-60 L28,-100 M0,-60 L0,96" fill="none" stroke="#2A1810" stroke-opacity="0.45" stroke-width="3"/>
+    </g>
+    <g id="shape-tee">
+      <path d="M-70,-80 L-30,-95 Q0,-68 30,-95 L70,-80 L100,-30 L65,-15 L50,-35 L50,90 L-50,90 L-50,-35 L-65,-15 L-100,-30 Z"/>
+      <path d="M-30,-95 Q0,-68 30,-95" fill="none" stroke="#2A1810" stroke-opacity="0.4" stroke-width="3"/>
+    </g>
+    <g id="shape-needle">
+      <path d="M14,20 L-10,86" stroke="#F9F3EE" stroke-width="7" stroke-linecap="round"/>
+      <path d="M6,42 L-10,86" stroke="#F9F3EE" stroke-width="7" stroke-linecap="round" opacity="0"/>
+      <path d="M15,18 C38,40 8,66 -8,46 C-26,24 10,4 20,18 C34,38 10,88 -24,96 C-58,104 -86,76 -110,84 C-138,94 -150,130 -122,154" fill="none" stroke="#FBBF24" stroke-width="5" stroke-linecap="round"/>
+      <ellipse cx="14.5" cy="20" rx="3.2" ry="7" transform="rotate(24 14.5 20)" fill="#2A1810"/>
+    </g>
+  </defs>
+
+  <rect width="1600" height="1200" fill="url(#bg)"/>
+  <rect width="1600" height="1200" fill="url(#weave)"/>
+  <ellipse cx="820" cy="560" rx="520" ry="470" fill="url(#glow)"/>
+
+  <!-- Woven stripe accents -->
+  <g opacity="0.55">
+    <rect x="0" y="1116" width="1600" height="22" fill="#FBBF24"/>
+    <rect x="0" y="1138" width="1600" height="14" fill="#0D0805"/>
+    <rect x="0" y="1152" width="1600" height="26" fill="#C4552D"/>
+    <rect x="0" y="1178" width="1600" height="22" fill="#0D0805"/>
+  </g>
+
+  <!-- Hanging rail -->
+  <g filter="url(#shadow)">
+    <rect x="140" y="150" width="500" height="10" rx="5" fill="url(#stand)"/>
+    <path d="M252,160 q0,-28 26,-28 q26,0 26,28 M446,160 q0,-28 26,-28 q26,0 26,28" fill="none" stroke="#8A5A38" stroke-width="6" stroke-linecap="round"/>
+    <use href="#shape-jacket" transform="translate(190 330) scale(2.05)" fill="url(#terra)"/>
+    <use href="#shape-tee" transform="translate(385 340) scale(1.72)" fill="url(#cream)"/>
+  </g>
+
+  <!-- Mannequin dress form -->
+  <g filter="url(#shadow)">
+    <ellipse cx="820" cy="1010" rx="190" ry="34" fill="#000" opacity="0.45"/>
+    <rect x="804" y="760" width="32" height="230" rx="12" fill="url(#stand)"/>
+    <ellipse cx="820" cy="1004" rx="128" ry="26" fill="#3A2214" stroke="#D97706" stroke-opacity="0.45" stroke-width="4"/>
+    <path d="M820,760 C712,760 660,680 660,560 C660,438 734,372 820,372 C906,372 980,438 980,560 C980,680 928,760 820,760 Z" fill="#3A2214" stroke="#D97706" stroke-opacity="0.45" stroke-width="4"/>
+    <ellipse cx="820" cy="360" rx="54" ry="32" fill="#6B4228"/>
+    <circle cx="820" cy="320" r="26" fill="#8A5A38"/>
+    <use href="#shape-dress" transform="translate(820 596) scale(2.2)" fill="url(#amber)"/>
+  </g>
+
+  <!-- Needle and thread -->
+  <g filter="url(#shadow)">
+    <use href="#shape-needle" transform="translate(1250 330) scale(4.2)"/>
+    <ellipse cx="1420" cy="780" rx="120" ry="64" fill="#1A110A" stroke="#D97706" stroke-opacity="0.35" stroke-width="4"/>
+    <path d="M1330,780 h180 M1360,752 h120 M1360,808 h120" stroke="#6B4228" stroke-width="8" stroke-linecap="round"/>
+  </g>
+
+  <!-- Soft foreground glows -->
+  <circle cx="1270" cy="220" r="150" fill="#D97706" opacity="0.18" filter="url(#soft)"/>
+  <circle cx="300" cy="930" r="170" fill="#E2724A" opacity="0.12" filter="url(#soft)"/>
+</svg>

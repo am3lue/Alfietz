@@ -1,10 +1,10 @@
 {
   "name": "Alfietz - Discover the Soul of African Craftsmanship",
   "short_name": "Alfietz",
-  "description": "Weaving the future of heritage",
+  "description": "Alfietz is coming soon: try outfits on in the app, get suggestions, keep a closet, share your looks and discover designers.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#2A1810",
+  "background_color": "#0D0805",
   "theme_color": "#2A1810",
   "icons": [
     {
@@ -15,6 +15,16 @@
     {
       "src": "/apple-touch-icon.png",
       "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
       "type": "image/png"
     }
   ]
