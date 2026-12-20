@@ -10,8 +10,8 @@ package.json   ← Dependencies and scripts
 vite.config.js ← Vite config
 vercel.json    ← Vercel hosting config
 README.md      ← This file
-.env.example   ← Environment variables
-api/signup.js  ← Minimal signup endpoint (Upstash Redis persistent storage)
+.env.example   ← Environment variables (none required)
+api/signup.js  ← Minimal signup endpoint (in-memory, zero external services)
 public/        ← Static assets
 src/           ← Source styles (tokens, base, animations, main)
 ```
@@ -48,41 +48,17 @@ Push to GitHub and deploy, or use the Vercel CLI:
 vercel
 ```
 
-The Vercel configuration in `vercel.json` handles:
-- Redirecting `/home` to `/`
-- Catch-all route serving `index.html` for all other paths
-- API route for `/api/signup`
-- Cache headers for static assets and HTML
-
 ## Signup Endpoint
 
-The `/api/signup` endpoint handles early-access signups using **Upstash Redis** for persistent storage:
+The `/api/signup` endpoint handles early-access signups with **zero external services**:
 
 - **Method**: `POST`
 - **Body**: `{ "email": "user@example.com", "role": "Shopper" }`
-- **Rate limit**: 5 submissions per hour per IP (stored in Redis with auto-expiry)
+- **Rate limit**: 5 submissions per hour per IP (in-memory)
 - **Validation**: Email format validation, role validation (Shopper/Designer/Tailor/Other)
 - **Honeypot**: Rejects submissions with a filled `website` field; pretends success for bots
 - **Duplicate handling**: Returns `409` with `{ status: "duplicate" }` if email already submitted
-- **Storage**: Upstash Redis (REST API, persists across serverless invocations)
-
-### Environment Variables
-
-Set these in your Vercel project dashboard (Settings → Environment Variables):
-
-| Variable | Description |
-|----------|-------------|
-| `UPSTASH_REDIS_REST_URL` | Your Upstash Redis REST API URL |
-| `UPSTASH_REDIS_REST_TOKEN` | Your Upstash Redis REST API token |
-
-See `.env.example` for variable names. No values are committed.
-
-### Setting Up Upstash Redis
-
-1. Go to https://upstash.com and create a Redis database
-2. Copy the REST URL and REST token
-3. Add them as environment variables in your Vercel project dashboard
-4. Redeploy your project
+- **Storage**: In-memory (data resets on serverless cold starts — no databases, no env vars)
 
 ### Signup Results
 
@@ -90,7 +66,6 @@ See `.env.example` for variable names. No values are committed.
 - `400` — missing or invalid email/role
 - `409` `{ status: "duplicate" }` — email already submitted
 - `429` — too many submissions (rate limited)
-- `503` — storage not configured (set the environment variables)
 
 ## Restoring the Old App
 

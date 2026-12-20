@@ -1,24 +1,15 @@
-// Vercel serverless function: POST /api/signup
-// Stores email + role + timestamp in Upstash Redis (REST).
-// Set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN in Vercel project settings.
-// Nothing is stored in memory — data persists across serverless invocations.
+// Minimal signup endpoint for Vercel serverless functions
+// Zero external services — in-memory storage only.
+// Note: data resets on serverless cold starts (Vercel recycles instances).
+// For production persistence, add UPSTASH_REDIS_REST_URL / TOKEN later.
 
 const ROLES = ['Shopper', 'Designer', 'Tailor', 'Other']
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const LIMIT = 5 // signups per IP per hour
 
-async function redis(commands) {
-  const url = process.env.UPSTASH_REDIS_REST_URL
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN
-  if (!url || !token) throw new Error('storage-not-configured')
-  const res = await fetch(`${url}/pipeline`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(commands),
-  })
-  if (!res.ok) throw new Error('storage-error')
-  return await res.json()
-}
+// In-memory stores (reset on cold start)
+const signups = []
+const submissionCache = new Map()
 
 export default async (req, res) => {
   // Minimal CORS
@@ -59,27 +50,25 @@ export default async (req, res) => {
   const forwarded = req.headers['x-forwarded-for']
   const ip = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0].trim() || 'unknown'
 
-  try {
-    // Rate limit: INCR + EXPIRE ... NX in one pipeline call
-    const rateKey = `alfietz:rate:${ip}`
-    const rateResult = await redis([['INCR', rateKey], ['EXPIRE', rateKey, 3600, 'NX']])
-    const count = Number(rateResult.result[0].result)
-    if (count > LIMIT) {
-      return res.status(429).json({ error: 'Too many attempts. Please try again later.' })
-    }
-
-    // Duplicate detection: HSETNX returns 0 if field already exists
-    const entry = JSON.stringify({ email, role, at: new Date().toISOString() })
-    const dedupResult = await redis([['HSETNX', 'alfietz:signups', email, entry]])
-    if (Number(dedupResult.result[0].result) === 0) {
-      return res.status(409).json({ status: 'duplicate' })
-    }
-
-    return res.status(200).json({ status: 'success' })
-  } catch (error) {
-    const notConfigured = error instanceof Error && error.message === 'storage-not-configured'
-    return res.status(503).json({
-      error: notConfigured ? 'Signups are not switched on yet.' : 'We could not save your signup. Please try again.',
-    })
+  // Rate limit check (in-memory, per hour)
+  const now = Date.now()
+  const ipCache = submissionCache.get(ip) || []
+  const recent = ipCache.filter(t => now - t < 3600000)
+  if (recent.length >= LIMIT) {
+    return res.status(429).json({ error: 'Too many attempts. Please try again later.' })
   }
+  ipCache.push(now)
+  submissionCache.set(ip, ipCache)
+
+  // Duplicate check (in-memory)
+  const duplicate = signups.find(s => s.email === email)
+  if (duplicate) {
+    return res.status(409).json({ status: 'duplicate' })
+  }
+
+  // Store signup
+  const newSignup = { id: Date.now().toString(), email, role, submittedAt: new Date().toISOString(), ip: ip.substring(0, 50) }
+  signups.push(newSignup)
+
+  return res.status(200).json({ status: 'success', data: newSignup })
 }
