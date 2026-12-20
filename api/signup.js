@@ -6,7 +6,7 @@ const submissionCache = new Map();
 // In-memory signup storage (data resets on cold start - acceptable for MVP)
 const signups = [];
 
-module.exports = async (req, res) => {
+export default async (req, res) => {
   // CORS Headers
   res.setHeader('Access-Control-Allow-Credentials', true);
   res.setHeader('Access-Control-Allow-Origin', '*');
