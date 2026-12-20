@@ -1,39 +1,12 @@
-import dotenv from 'dotenv';
-import fs from 'fs';
-import path from 'path';
-
-dotenv();
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-// Simple JSON file-based storage (no external DB needed)
-const STORAGE_PATH = path.resolve(process.env.SIGNUP_STORAGE_PATH || path.resolve(__dirname, '..', 'signups.json'));
-
-function readSignups() {
-  try {
-    if (fs.existsSync(STORAGE_PATH)) {
-      const data = fs.readFileSync(STORAGE_PATH, 'utf-8');
-      return JSON.parse(data);
-    }
-  } catch (e) {
-    console.error('Error reading signups:', e);
-  }
-  return [];
-}
-
-function writeSignups(signups) {
-  try {
-    fs.writeFileSync(STORAGE_PATH, JSON.stringify(signups, null, 2));
-  } catch (e) {
-    console.error('Error writing signups:', e);
-  }
-}
+// Minimal signup endpoint for Vercel serverless functions
+// Uses in-memory storage (no database required, no read-only filesystem issues)
 
 // Rate limit: 5 submissions per hour per IP
 const submissionCache = new Map();
+// In-memory signup storage (data resets on cold start - acceptable for MVP)
+const signups = [];
 
-export default async function handler(req, res) {
+module.exports = async (req, res) => {
   // CORS Headers
   res.setHeader('Access-Control-Allow-Credentials', true);
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -62,11 +35,17 @@ export default async function handler(req, res) {
   ipCache.push(now);
   submissionCache.set(ip, ipCache);
 
-  const { email, role } = req.body || {};
+  // Parse body
+  let body;
+  try {
+    body = typeof req.body === 'object' ? req.body : JSON.parse(req.body || '{}');
+  } catch (e) {
+    return res.status(400).json({ error: 'Invalid request body.' });
+  }
 
-  // Honeypot check (if there's unexpected fields, reject)
-  // role is required, email is required
+  const { email, role } = body;
 
+  // Validate required fields
   if (!email || !role) {
     return res.status(400).json({ error: 'Email and role are required.' });
   }
@@ -83,9 +62,6 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'Invalid role.' });
   }
 
-  // Load existing signups
-  const signups = readSignups();
-
   // Check for duplicate email
   const duplicate = signups.find(s => s.email === email);
   if (duplicate) {
@@ -98,12 +74,11 @@ export default async function handler(req, res) {
     email,
     role,
     submittedAt: new Date().toISOString(),
-    ip: ip.substring(0, 50) // Store truncated IP for debugging only
+    ip: ip.substring(0, 50)
   };
 
   signups.push(newSignup);
-  writeSignups(signups);
 
   // Respond with success
-  res.status(200).json({ status: 'success', data: newSignup });
-}
+  return res.status(200).json({ status: 'success', data: newSignup });
+};
