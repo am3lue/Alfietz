@@ -1,34 +1,26 @@
-// Minimal signup endpoint for Vercel serverless functions
-// Zero external services — in-memory storage only.
-// Note: data resets on serverless cold starts (Vercel recycles instances).
-// For production persistence, add UPSTASH_REDIS_REST_URL / TOKEN later.
+// Minimal signup endpoint for Vercel serverless functions.
+// Zero external services — in-memory storage only; data resets on cold starts.
 
 const ROLES = ['Shopper', 'Designer', 'Tailor', 'Other']
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const LIMIT = 5 // signups per IP per hour
+const LIMIT = 5 // attempts per IP per hour
 
-// In-memory stores (reset on cold start)
-const signups = []
+const signups = new Map()
 const submissionCache = new Map()
 
 export default async (req, res) => {
-  // Minimal CORS
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS')
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
-
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end()
-  }
-
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed.' })
   }
 
-  // Parse body
   let body
   try {
-    body = typeof req.body === 'object' ? req.body : JSON.parse(req.body || '{}')
+    body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body ?? {})
   } catch {
+    return res.status(400).json({ error: 'Invalid request.' })
+  }
+
+  if (typeof body !== 'object' || body === null) {
     return res.status(400).json({ error: 'Invalid request.' })
   }
 
@@ -50,25 +42,19 @@ export default async (req, res) => {
   const forwarded = req.headers['x-forwarded-for']
   const ip = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0].trim() || 'unknown'
 
-  // Rate limit check (in-memory, per hour)
   const now = Date.now()
-  const ipCache = submissionCache.get(ip) || []
-  const recent = ipCache.filter(t => now - t < 3600000)
+  const recent = (submissionCache.get(ip) || []).filter((time) => now - time < 3600000)
   if (recent.length >= LIMIT) {
     return res.status(429).json({ error: 'Too many attempts. Please try again later.' })
   }
-  ipCache.push(now)
-  submissionCache.set(ip, ipCache)
+  recent.push(now)
+  submissionCache.set(ip, recent)
 
-  // Duplicate check (in-memory)
-  const duplicate = signups.find(s => s.email === email)
-  if (duplicate) {
+  if (signups.has(email)) {
     return res.status(409).json({ status: 'duplicate' })
   }
 
-  // Store signup
-  const newSignup = { id: Date.now().toString(), email, role, submittedAt: new Date().toISOString(), ip: ip.substring(0, 50) }
-  signups.push(newSignup)
+  signups.set(email, { email, role, submittedAt: new Date(now).toISOString() })
 
-  return res.status(200).json({ status: 'success', data: newSignup })
+  return res.status(200).json({ status: 'success' })
 }

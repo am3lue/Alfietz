@@ -1,48 +1,31 @@
 # Alfietz - Coming Soon Page
 
-A minimal, polished "Coming Soon" page for Alfietz with an early-access signup.
+A polished "Coming Soon" page for Alfietz with an early-access signup.
 
 ## Project Structure
 
 ```
-/              ← Entry point (static HTML)
-package.json   ← Dependencies and scripts
-vite.config.js ← Vite config
-vercel.json    ← Vercel hosting config
-README.md      ← This file
-.env.example   ← Environment variables (none required)
-api/signup.js  ← Minimal signup endpoint (in-memory, zero external services)
-public/        ← Static assets
-src/           ← Source styles (tokens, base, animations, main)
+index.html              ← Page markup
+src/main.js             ← Tabs, app preview, signup form
+src/styles/tokens.css   ← Design tokens
+src/styles/base.css     ← Reset, typography, utilities
+src/styles/main.css     ← Sections and components
+api/signup.js           ← Signup endpoint (in-memory, zero external services)
+public/                 ← Static assets (hero, icons, manifest, OG image)
+vercel.json             ← Redirects, rewrites, cache headers
+vite.config.js          ← Vite config
 ```
 
 ## Getting Started
 
-### 1. Install dependencies
-
 ```bash
 npm install
+npm run dev       # http://localhost:5173/
+npm run build     # outputs to dist/
+npm run preview   # preview the production build
 ```
 
-### 2. Run development server
-
-```bash
-npm run dev
-```
-
-The page will be available at `http://localhost:5173/`.
-
-### 3. Build for production
-
-```bash
-npm run build
-```
-
-Output goes to `dist/`.
-
-### 4. Deploy to Vercel
-
-Push to GitHub and deploy, or use the Vercel CLI:
+Deploy with the Vercel CLI or by pushing to GitHub:
 
 ```bash
 vercel
@@ -50,45 +33,29 @@ vercel
 
 ## Signup Endpoint
 
-The `/api/signup` endpoint handles early-access signups with **zero external services**:
+`POST /api/signup`
 
-- **Method**: `POST`
-- **Body**: `{ "email": "user@example.com", "role": "Shopper" }`
-- **Rate limit**: 5 submissions per hour per IP (in-memory)
-- **Validation**: Email format validation, role validation (Shopper/Designer/Tailor/Other)
-- **Honeypot**: Rejects submissions with a filled `website` field; pretends success for bots
-- **Duplicate handling**: Returns `409` with `{ status: "duplicate" }` if email already submitted
-- **Storage**: In-memory (data resets on serverless cold starts — no databases, no env vars)
+```json
+{ "email": "user@example.com", "role": "Shopper", "website": "" }
+```
 
-### Signup Results
-
-- `200` `{ status: "success" }` — signup successful
-- `400` — missing or invalid email/role
-- `409` `{ status: "duplicate" }` — email already submitted
-- `429` — too many submissions (rate limited)
+- **Roles:** `Shopper`, `Designer`, `Tailor`, `Other`
+- **Rate limit:** 5 attempts per IP per hour
+- **Honeypot:** filled `website` field gets a fake success response
+- **Duplicates:** `409 { "status": "duplicate" }`
+- **Success:** `200 { "status": "success" }`
+- **Validation errors:** `400 { "error": "..." }`
+- **Rate limited:** `429 { "error": "..." }`
+- **Storage:** in-memory only — data resets on serverless cold starts. No env vars or external database required.
 
 ## Restoring the Old App
 
 The original Alfietz application is backed up at the `pre-coming-soon` git tag and `backup/pre-coming-soon` branch.
 
-To restore:
-
 ```bash
-# List the backup
-git tag
-# → pre-coming-soon
-
-# Restore from tag
 git checkout pre-coming-soon
-
-# Or from branch
+# or
 git checkout backup/pre-coming-soon
-```
-
-To push the backup to origin:
-
-```bash
-git push origin backup/pre-coming-soon pre-coming-soon
 ```
 
 ## License
