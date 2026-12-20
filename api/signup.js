@@ -1,15 +1,11 @@
-// Minimal signup endpoint for Vercel serverless functions
-// Uses in-memory storage (no database required, no read-only filesystem issues)
+import { kv } from '@vercel/kv';
 
 // Rate limit: 5 submissions per hour per IP
-const submissionCache = new Map();
-// In-memory signup storage (data resets on cold start - acceptable for MVP)
-const signups = [];
+const RATE_LIMIT_WINDOW = 3600000; // 1 hour in ms
+const RATE_LIMIT_MAX = 5;
 
 export default async (req, res) => {
-  // CORS Headers
-  res.setHeader('Access-Control-Allow-Credentials', true);
-  res.setHeader('Access-Control-Allow-Origin', '*');
+  // CORS Headers - minimal, no wildcard origin or credentials
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 
@@ -24,16 +20,15 @@ export default async (req, res) => {
   const ip = req.headers['x-forwarded-for'] || 'unknown';
   const now = Date.now();
 
-  // Rate limit check
-  const ipCache = submissionCache.get(ip) || [];
-  const recentSubmissions = ipCache.filter(t => now - t < 3600000); // 1 hour
-  if (recentSubmissions.length >= 5) {
+  // Rate limit check using KV sorted set
+  const rateLimitKey = `ratelimit:${ip}`;
+  const entries = await kv.zrange(rateLimitKey, 0, -1, { withScores: true });
+  const recentEntries = entries.filter(
+    ([, score]) => now - score < RATE_LIMIT_WINDOW
+  );
+  if (recentEntries.length >= RATE_LIMIT_MAX) {
     return res.status(429).json({ error: 'Too many submissions. Please try again in an hour.' });
   }
-
-  // Add current submission timestamp
-  ipCache.push(now);
-  submissionCache.set(ip, ipCache);
 
   // Parse body
   let body;
@@ -62,9 +57,14 @@ export default async (req, res) => {
     return res.status(400).json({ error: 'Invalid role.' });
   }
 
-  // Check for duplicate email
-  const duplicate = signups.find(s => s.email === email);
-  if (duplicate) {
+  // Check honeypot (bot-field should be empty)
+  if (body.bot_field && body.bot_field.trim()) {
+    return res.status(400).json({ error: 'Invalid submission.' });
+  }
+
+  // Check for duplicate email using KV set
+  const emailExists = await kv.sismember('signups:emails', email);
+  if (emailExists) {
     return res.status(409).json({ status: 'duplicate', error: 'This email has already been submitted.' });
   }
 
@@ -77,7 +77,11 @@ export default async (req, res) => {
     ip: ip.substring(0, 50)
   };
 
-  signups.push(newSignup);
+  // Store in KV
+  await kv.hset(`signup:${newSignup.id}`, newSignup);
+  await kv.sadd('signups:emails', email);
+  await kv.zadd(rateLimitKey, { [now]: now });
+  await kv.expire(rateLimitKey, 3600); // Expire rate limit key after 1 hour
 
   // Respond with success
   return res.status(200).json({ status: 'success', data: newSignup });

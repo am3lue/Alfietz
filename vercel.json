@@ -62,6 +62,24 @@
       ]
     },
     {
+      "source": "/favicon-32.png",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/apple-touch-icon.png",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
       "source": "/og-image.png",
       "headers": [
         {
@@ -96,15 +114,6 @@
           "value": "public, max-age=31536000, immutable"
         }
       ]
-    },
-    {
-      "source": "/favicon-32.png",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=31536000, immutable"
-        }
-      ]
     }
   ],
   "redirects": [
@@ -114,16 +123,13 @@
       "statusCode": 301
     }
   ],
-  "routes": [
+  "rewrites": [
     {
       "source": "/api/signup(.*)",
-      "methods": ["POST", "GET"],
       "destination": "/api/signup$1"
     },
     {
       "source": "/(.*)",
-      "status": 200,
-      "methods": ["GET"],
       "destination": "/index.html"
     }
   ]

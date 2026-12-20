@@ -1,6 +1,6 @@
 # Alfietz - Coming Soon Page
 
-A minimal, polished "Coming Soon" page for Alfietz with an early-access signup form.
+A minimal, polished "Coming Soon" page for Alfietz with an early-access signup.
 
 ## Project Structure
 
@@ -11,9 +11,9 @@ vite.config.js ← Vite config
 vercel.json    ← Vercel hosting config
 README.md      ← This file
 .env.example   ← Environment variables
-api/signup.js  ← Minimal signup endpoint
+api/signup.js  ← Minimal signup endpoint (Vercel KV persistent storage)
 public/        ← Static assets
-src/           ← Source files (Vue 3 components)
+src/           ← Source styles (tokens, base, animations, main)
 ```
 
 ## Getting Started
@@ -49,27 +49,33 @@ vercel
 ```
 
 The Vercel configuration in `vercel.json` handles:
-- Redirecting all paths to `/` (except API, assets, favicon, manifest, robots.txt, sitemap)
-- Prerendering the homepage
-- Cache headers for static assets and HTML
+- Redirecting `/home` to `/`
+- Catch-all route serving `index.html` for all other paths
 - API route for `/api/signup`
+- Cache headers for static assets and HTML
 
 ## Signup Endpoint
 
-The `/api/signup` endpoint handles early-access signups:
+The `/api/signup` endpoint handles early-access signups using **Vercel KV** for persistent storage:
 
 - **Method**: `POST`
 - **Body**: `{ "email": "user@example.com", "role": "shopper" }`
-- **Rate limit**: 5 submissions per hour per IP
+- **Rate limit**: 5 submissions per hour per IP (stored in KV with auto-expiry)
 - **Validation**: Email format validation, role validation (shopper/designer/tailor/other)
+- **Honeypot**: Rejects submissions with a filled `bot-field`
 - **Duplicate handling**: Returns `409` with `{ status: "duplicate" }` if email already submitted
-- **Storage**: JSON file at the path specified by `SIGNUP_STORAGE_PATH` env var (defaults to `signups.json` in project root)
+- **Storage**: Vercel KV (Redis-compatible, persists across serverless invocations)
 
 ### Environment Variables
 
-See `.env.example` for variable names. The only required variable is:
+Set these in your Vercel project dashboard (Settings → Environment Variables):
 
-- `SIGNUP_STORAGE_PATH` — path to the JSON file for storing signups
+| Variable | Description |
+|----------|-------------|
+| `KV_REST_API_URL` | Your Vercel KV REST API URL |
+| `KV_REST_API_TOKEN` | Your Vercel KV REST API token |
+
+See `.env.example` for variable names. No values are committed.
 
 ### Signup Results
 
@@ -77,6 +83,13 @@ See `.env.example` for variable names. The only required variable is:
 - `400` — missing or invalid email/role
 - `409` `{ status: "duplicate" }` — email already submitted
 - `429` — too many submissions (rate limited)
+
+## Setting Up Vercel KV
+
+1. Go to your Vercel project dashboard
+2. Go to the "Storage" tab and create a new KV database
+3. After creation, the KV integration will add `KV_REST_API_URL` and `KV_REST_API_TOKEN` to your environment variables
+4. Redeploy your project
 
 ## Restoring the Old App
 
@@ -96,7 +109,7 @@ git checkout pre-coming-soon
 git checkout backup/pre-coming-soon
 ```
 
-To push the backup to origin (if needed):
+To push the backup to origin:
 
 ```bash
 git push origin backup/pre-coming-soon pre-coming-soon

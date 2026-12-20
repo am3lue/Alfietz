@@ -10,150 +10,32 @@
     />
     <meta name="page-type" content="coming-soon" />
     <meta name="site-kind" content="software" />
+    <link rel="canonical" href="https://alfietz.shop/" />
     <link rel="manifest" href="/manifest.json" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="apple-touch-icon" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Alfietz - Discover the Soul of African Craftsmanship" />
     <meta property="og:description" content="Coming soon: Alfietz - Weaving the future of African heritage craftsmanship. Join our early-access list." />
     <meta property="og:url" content="https://alfietz.shop/" />
-    <meta property="og:image" content="/og-image.png" />
+    <meta property="og:image" content="https://alfietz.shop/og-image.png" />
     <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Alfietz - Coming soon" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Alfietz - Discover the Soul of African Craftsmanship" />
     <meta name="twitter:description" content="Coming soon: Alfietz - Weaving the future of African heritage craftsmanship. Join our early-access list." />
-    <meta name="twitter:image" content="/og-image.png" />
+    <meta name="twitter:image" content="https://alfietz.shop/og-image.png" />
     <meta name="theme-color" content="#2A1810" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
-    <style>
-      :root {
-        --wood-deep: #0D0805;
-        --wood-walnut: #1A110A;
-        --wood-polished: #2A1810;
-        --accent-amber: #D97706;
-        --accent-glow: rgba(217, 119, 6, 0.4);
-        --text-primary: #F9F3EE;
-        --text-muted: #D1BDB0;
-        --text-amber: #FBBF24;
-        --radius-lg: 32px;
-        --radius-md: 20px;
-        --radius-full: 9999px;
-        --spacing-xs: 0.5rem;
-        --spacing-sm: 0.75rem;
-        --spacing-md: 1rem;
-        --spacing-lg: 1.5rem;
-        --spacing-xl: 2rem;
-        --font-xs: clamp(0.7rem, 0.65rem + 0.25vw, 0.75rem);
-        --font-sm: clamp(0.8rem, 0.75rem + 0.25vw, 0.875rem);
-        --font-base: clamp(0.9375rem, 0.9rem + 0.2vw, 1rem);
-        --font-md: clamp(1.1rem, 1.05rem + 0.3vw, 1.25rem);
-        --font-lg: clamp(1.25rem, 1.2rem + 0.5vw, 1.5rem);
-        --font-xl: clamp(1.75rem, 1.6rem + 1vw, 2.25rem);
-        --font-2xl: clamp(2.25rem, 2rem + 1.5vw, 3rem);
-        --font-3xl: clamp(3rem, 2.8rem + 1vw, 3.75rem);
-      }
-      *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-      html, body { height: 100%; font-size: 16px; -webkit-text-size-adjust: 100%; overscroll-behavior-y: none; }
-      body {
-        background: var(--wood-deep);
-        background-attachment: fixed;
-        font-family: 'Quicksand', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        color: var(--text-primary);
-        -webkit-font-smoothing: antialiased;
-        -moz-osx-font-smoothing: grayscale;
-        line-height: 1.4;
-        overflow-x: hidden;
-        width: 100%;
-        position: fixed;
-        top: 0; left: 0; right: 0; bottom: 0;
-      }
-      #app { height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; }
-      .safe-area-bottom { padding-bottom: env(safe-area-inset-bottom); }
-      .primary-btn {
-        background: linear-gradient(135deg, var(--accent-amber) 0%, #B45309 100%);
-        color: white;
-        border-radius: var(--radius-md);
-        padding: var(--spacing-md);
-        min-height: 2.8rem;
-        font-size: var(--font-base);
-        font-weight: 700;
-        width: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        text-align: center;
-        box-shadow: 0 0 15px var(--accent-glow);
-        letter-spacing: 0.05rem;
-        cursor: pointer;
-        transition: all 0.2s;
-        font-family: 'Quicksand', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      }
-      .primary-btn:hover { opacity: 0.9; transform: translateY(-1px); }
-      .primary-btn:active { transform: scale(0.96); opacity: 0.9; }
-      .icon-btn, .back-btn {
-        background-color: var(--wood-walnut);
-        border: 1px solid var(--glass-border);
-        border-radius: var(--radius-full);
-        width: 2.8rem;
-        height: 2.8rem;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        transition: all 0.2s ease;
-        cursor: pointer;
-      }
-      .icon-btn:hover, .back-btn:hover {
-        background-color: var(--accent-amber);
-        border-color: var(--accent-amber);
-      }
-      .form-container { display: flex; flex-direction: column; gap: var(--spacing-lg); margin-top: var(--spacing-xl); }
-      .input-group { position: relative; display: flex; flex-direction: column; gap: var(--spacing-xs); }
-      .input-group label { font-size: var(--font-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.1rem; color: var(--text-muted); margin-left: 0.25rem; }
-      .input-group input {
-        background-color: var(--input-bg);
-        border: 2px solid var(--input-border);
-        border-radius: var(--radius-md);
-        padding: var(--spacing-md) var(--spacing-lg);
-        min-height: 3.5rem;
-        font-size: var(--font-base);
-        color: var(--input-text);
-        transition: all 0.3s ease;
-        font-family: 'Quicksand', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      }
-      .input-group input::placeholder { color: var(--input-placeholder); }
-      .input-group input:focus {
-        border-color: var(--accent-amber);
-        box-shadow: 0 0 15px var(--accent-glow);
-        outline: none;
-      }
-      .input-group input::placeholder { color: var(--input-placeholder); }
-      h1, h2, h3 { font-weight: 700; color: var(--text-primary); line-height: 1.2; }
-      a { text-decoration: none; color: inherit; transition: opacity 0.2s; }
-      a:hover { opacity: 0.8; }
-      @keyframes float {
-        0% { transform: translateY(0); }
-        50% { transform: translateY(-8px); }
-        100% { transform: translateY(0); }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        *, *::before, *::after { animation-duration: 0s !important; transition-duration: 0s !important; }
-      }
-      .hero-visual {
-        width: 100%;
-        max-width: 520px;
-        margin-left: auto;
-        border-radius: var(--radius-lg);
-        overflow: hidden;
-        box-shadow: rgba(0,0,0,0.3) 0px 4px 12px 0px;
-        animation: float 4s ease-in-out infinite;
-      }
-      .hero-visual img {
-        width: 100%;
-        height: auto;
-        display: block;
-      }
-    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&family=Comic+Neue:wght@400;700&display=swap"
+    />
+    <link rel="stylesheet" href="/src/styles/main.css" />
+    <script defer data-domain="alfietz.shop" src="https://speed-insights.vercel.app/api/v1/track"></script>
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -169,11 +51,7 @@
             "@type": "WebSite",
             "name": "Alfietz",
             "url": "https://alfietz.shop/",
-            "description": "Coming soon: Alfietz - Weaving the future of African heritage craftsmanship. Join our early-access list.",
-            "potentialAction": {
-              "@type": "SearchAction",
-              "target": "https://alfietz.shop/"
-            }
+            "description": "Coming soon: Alfietz - Weaving the future of African heritage craftsmanship. Join our early-access list."
           }
         ]
       }
@@ -184,7 +62,7 @@
   <body>
     <main>
       <!-- Hero Section -->
-      <section class="hero" aria-label="Alfietz homepage" data-enter>
+      <section class="hero" aria-label="Alfietz homepage" data-enter id="hero">
         <div class="wrap">
           <div class="hero-content">
             <div class="site-brand" aria-hidden="true">
@@ -206,43 +84,43 @@
       </section>
 
       <!-- Features Section (5 features) -->
-      <section class="features" aria-label="Alfietz features" id="features">
+      <section class="features" aria-label="Alfietz features" id="visual-try-on">
         <div class="wrap">
-          <h2 class="section-heading" id="visual-try-on">Visual try-on</h2>
+          <h2 class="section-heading">Visual try-on</h2>
           <p class="feature-desc">Test clothes in the app instead of in a fitting room, and end up with a complete outfit.</p>
         </div>
       </section>
 
-      <section class="features" aria-label="Outfit suggestions" id="features">
+      <section class="features" aria-label="Outfit suggestions" id="outfit-suggestions">
         <div class="wrap">
-          <h2 class="section-heading" id="outfit-suggestions">Outfit suggestions</h2>
+          <h2 class="section-heading">Outfit suggestions</h2>
           <p class="feature-desc">Ideas based on your preferences and an algorithm.</p>
         </div>
       </section>
 
-      <section class="features" aria-label="Personal closets" id="features">
+      <section class="features" aria-label="Personal closets" id="personal-closets">
         <div class="wrap">
-          <h2 class="section-heading" id="personal-closets">Personal closets</h2>
+          <h2 class="section-heading">Personal closets</h2>
           <p class="feature-desc">Keep your clothes in a closet, pick pieces, try them on and create outfits.</p>
         </div>
       </section>
 
-      <section class="features" aria-label="Inspire and share" id="features">
+      <section class="features" aria-label="Inspire and share" id="inspire-share">
         <div class="wrap">
-          <h2 class="section-heading" id="inspire-share">Inspire and share</h2>
+          <h2 class="section-heading">Inspire and share</h2>
           <p class="feature-desc">Build looks from the gallery or from tailors' liked posts, and post them for other people to see.</p>
         </div>
       </section>
 
-      <section class="features" aria-label="Designer showcase" id="features">
+      <section class="features" aria-label="Designer showcase" id="designer-showcase">
         <div class="wrap">
-          <h2 class="section-heading" id="designer-showcase">Designer showcase</h2>
+          <h2 class="section-heading">Designer showcase</h2>
           <p class="feature-desc">Designers announce their designs and show off their style as image-based combos that can be tried on.</p>
         </div>
       </section>
 
       <!-- Why Alfietz Section -->
-      <section class="why" aria-label="Why Alfietz is different">
+      <section class="why" aria-label="Why Alfietz is different" id="why">
         <div class="wrap">
           <h2 class="section-heading">Why Alfietz is different</h2>
           <div class="why-points">
@@ -257,14 +135,14 @@
               <span class="why-number">2</span>
               <div>
                 <h3>Designers and clients in the same place</h3>
-                <p>Connect directly with designers and clients — no middlemen, no confusion.</p>
+                <p>Connect directly with designers and clients.</p>
               </div>
             </div>
             <div class="why-point">
               <span class="why-number">3</span>
               <div>
                 <h3>Try before you commit</h3>
-                <p>Test looks before you commit. See how everything fits before you buy.</p>
+                <p>Test looks before you commit.</p>
               </div>
             </div>
           </div>
@@ -272,12 +150,12 @@
       </section>
 
       <!-- Early-Access Signup Section -->
-      <section class="signup" aria-label="Early-access signup">
+      <section class="signup" aria-label="Early-access signup" id="signup">
         <div class="wrap">
           <h2 class="section-heading">Early Access</h2>
           <p class="signup-intro">Join the waiting list to be the first to experience Alfietz.</p>
-          
-          <form id="signup-form" novalidate>
+
+          <form id="signup-form" class="signup-form" novalidate>
             <div class="form-group">
               <label for="signup-email" class="form-label">Email address</label>
               <input
@@ -305,13 +183,13 @@
             </p>
 
             <div class="honeypot" aria-hidden="true">
-              <input type="text" name="bot-field" style="position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0;" />
+              <input type="text" name="bot-field" />
             </div>
 
             <button type="submit" class="primary-btn" id="signup-btn">Join Early Access</button>
           </form>
 
-          <div id="signup-status" class="signup-status"></div>
+          <div id="signup-status" class="signup-status" aria-live="polite"></div>
         </div>
       </section>
     </main>
@@ -325,7 +203,7 @@
     <script>
       // Scroll signup button to signup section
       document.getElementById('scroll-to-signup').addEventListener('click', () => {
-        const signupSection = document.querySelector('.signup');
+        const signupSection = document.getElementById('signup');
         if (signupSection) {
           signupSection.scrollIntoView({ behavior: 'smooth' });
         }
@@ -362,17 +240,9 @@
           return;
         }
 
-        // Client-side duplicate check
-        const alreadySubmitted = new Set();
-        if (alreadySubmitted.has(email)) {
-          statusDiv.innerHTML = '<p class="error">This email has already been submitted.</p>';
-          return;
-        }
-
         // Show submitting state
         submitBtn.disabled = true;
         submitBtn.textContent = 'Sending...';
-        statusDiv.innerHTML = '';
 
         try {
           const res = await fetch('/api/signup', {
@@ -386,22 +256,26 @@
           if (res.ok) {
             if (data.status === 'duplicate') {
               statusDiv.innerHTML = '<p class="error">This email has already been submitted.</p>';
+              submitBtn.disabled = false;
+              submitBtn.textContent = 'Join Early Access';
             } else if (data.status === 'success') {
               submitBtn.textContent = 'Joined!';
               statusDiv.innerHTML = '<p class="success">Thank you! We\'ll email you when Alfietz opens.</p>';
-              form.reset();
+              document.getElementById('signup-form').reset();
             } else {
               statusDiv.innerHTML = '<p class="error">' + (data.message || 'Error') + '</p>';
+              submitBtn.disabled = false;
+              submitBtn.textContent = 'Join Early Access';
             }
           } else {
-            statusDiv.innerHTML = '<p class="error">' + (data.error || 'Signup failed.</p>');
+            statusDiv.innerHTML = '<p class="error">' + (data.error || 'Signup failed.') + '</p>';
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Join Early Access';
           }
         } catch (err) {
-          // Server down - still show success so the page works fine without backend
+          // Server unreachable - show honest error, keep form values
           console.error('Early access error:', err);
-          statusDiv.innerHTML = '<p class="success">Thank you! We\'ll email you when Alfietz opens.</p>';
-          submitBtn.textContent = 'Joined!';
-        } finally {
+          statusDiv.innerHTML = '<p class="error">We\'re having trouble connecting. Please try again shortly.</p>';
           submitBtn.disabled = false;
           submitBtn.textContent = 'Join Early Access';
         }

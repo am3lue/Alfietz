@@ -1,8 +1,5 @@
-/* Alfietz Base Styles - Quicksand & Comic Neue */
-@import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap');
-
-/* Comic Neue for accents */
-@import url('https://fonts.googleapis.com/css2?family=Comic+Neue&display=swap');
+/* Alfietz Base Styles - Quicksand & Comic Neue accents */
+@import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&family=Comic+Neue:wght@400;700&display=swap');
 
 /* CSS Reset */
 *, *::before, *::after {
@@ -11,43 +8,69 @@
   padding: 0;
 }
 
-html, body {
-  height: 100%;
+html {
   font-size: 16px;
   -webkit-text-size-adjust: 100%;
-  overscroll-behavior-y: none;
 }
 
 body {
   background: var(--wood-deep);
-  background-attachment: fixed;
   font-family: 'Quicksand', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   color: var(--text-primary);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   line-height: 1.4;
   overflow-x: hidden;
-  width: 100%;
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
 }
 
-#app {
-  height: 100%;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
+/* Section container - contained with centered gutters */
+.wrap {
+  max-width: var(--section-max-width);
+  margin: 0 auto;
+  padding: 0 var(--spacing-lg);
 }
 
-/* Safe Area Insets for Modern Mobile Screens */
-.safe-area-bottom { padding-bottom: env(safe-area-inset-bottom); }
+/* Typography */
+h1, h2, h3 {
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
 
-/* Buttons */
+h1 {
+  font-size: var(--font-3xl);
+}
+
+h2 {
+  font-size: var(--font-2xl);
+}
+
+h3 {
+  font-size: var(--font-xl);
+}
+
+p {
+  font-size: var(--font-base);
+  color: var(--text-primary);
+  line-height: 1.5;
+}
+
+/* Links */
+a {
+  text-decoration: none;
+  color: inherit;
+  transition: opacity 0.2s;
+}
+
+a:hover {
+  opacity: 0.8;
+}
+
+/* Primary button */
 .primary-btn {
-  background: linear-gradient(135deg, var(--accent-amber) 0%, #B45309 100%);
+  background: var(--button-gradient);
   color: white;
+  border: none;
   border-radius: var(--radius-md);
   padding: var(--spacing-md);
   min-height: 2.8rem;
@@ -63,6 +86,7 @@ body {
   cursor: pointer;
   transition: all 0.2s;
   font-family: 'Quicksand', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  text-transform: uppercase;
 }
 
 .primary-btn:hover {
@@ -75,7 +99,7 @@ body {
   opacity: 0.9;
 }
 
-/* Icons / SVG */
+/* Icon button */
 .icon-btn, .back-btn {
   background-color: var(--wood-walnut);
   border: 1px solid var(--glass-border);
@@ -94,16 +118,23 @@ body {
   border-color: var(--accent-amber);
 }
 
-/* Forms */
-.form-container {
+/* Form group */
+.form-group {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-lg);
-  margin-top: var(--spacing-xl);
+  gap: var(--spacing-xs);
+  margin-bottom: var(--spacing-lg);
+}
+
+.form-label {
+  font-size: var(--font-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1rem;
+  color: var(--text-muted);
 }
 
 .input-group {
-  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--spacing-xs);
@@ -118,7 +149,8 @@ body {
   margin-left: 0.25rem;
 }
 
-.input-group input {
+.input-group input,
+.input-group select {
   background-color: var(--input-bg);
   border: 2px solid var(--input-border);
   border-radius: var(--radius-md);
@@ -126,63 +158,154 @@ body {
   min-height: 3.5rem;
   font-size: var(--font-base);
   color: var(--input-text);
-  transition: all 0.3s ease;
   font-family: 'Quicksand', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  transition: all 0.3s ease;
 }
 
 .input-group input::placeholder {
   color: var(--input-placeholder);
 }
 
-.input-group input:focus {
+.input-group input:focus,
+.input-group select:focus {
   border-color: var(--accent-amber);
   box-shadow: 0 0 15px var(--accent-glow);
   outline: none;
 }
 
-/* Utility Classes */
-.tap-active:active {
-  transform: scale(0.96);
-  opacity: 0.9;
-  transition: transform 0.1s ease;
-}
-
-.logo-container {
-  display: flex;
-  justify-content: center;
-  align-items: center;
+/* Section headings */
+.section-heading {
+  font-size: var(--font-xl);
   margin-bottom: var(--spacing-lg);
-  width: 80px;
-  height: 80px;
-  border-radius: 50%;
+}
+
+/* Consent line */
+.consent-line {
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+  margin-bottom: var(--spacing-lg);
+}
+
+/* Honeypot (hidden from humans) */
+.honeypot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
   overflow: hidden;
+  opacity: 0;
 }
 
-.logo-img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
+/* Section containers */
+.hero,
+.features,
+.why,
+.signup,
+.site-footer {
+  padding: var(--spacing-xl) 0;
 }
 
-/* Heading Styles */
-h1, h2, h3 {
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding-top: var(--spacing-2xl);
+  padding-bottom: var(--spacing-2xl);
+}
+
+.features {
+  background: var(--wood-walnut);
+}
+
+.why {
+  background: var(--wood-deep);
+}
+
+.signup {
+  background: var(--wood-walnut);
+}
+
+.site-footer {
+  background: var(--wood-deep);
+  text-align: center;
+  padding-top: var(--spacing-xl);
+  padding-bottom: var(--spacing-xl);
+}
+
+.hero-content {
+  max-width: 640px;
+  text-align: center;
+}
+
+.site-brand {
+  display: inline-block;
+  margin-bottom: var(--spacing-lg);
+}
+
+.wordmark {
+  font-family: 'Comic Neue', 'Comic Sans MS', 'Comic Sans', cursive;
+  font-size: var(--font-3xl);
   font-weight: 700;
-  color: var(--text-primary);
-  line-height: 1.2;
+  letter-spacing: 0.05rem;
 }
 
-/* Link Styles */
-a {
-  text-decoration: none;
-  color: inherit;
-  transition: opacity 0.2s;
+.headline {
+  font-size: var(--font-xl);
+  color: var(--text-amber);
+  margin-bottom: var(--spacing-md);
 }
 
-a:hover {
-  opacity: 0.8;
+.promise {
+  font-size: var(--font-lg);
+  color: var(--text-muted);
+  max-width: 600px;
+  margin: 0 auto var(--spacing-xl);
 }
 
-/* Reduced Motion */
+.feature-desc {
+  color: var(--text-muted);
+  font-size: var(--font-base);
+}
+
+.why-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  background: var(--accent-amber);
+  color: var(--wood-deep);
+  border-radius: var(--radius-full);
+  font-size: var(--font-base);
+  font-weight: 700;
+  font-family: 'Comic Neue', 'Comic Sans MS', 'Comic Sans', cursive;
+  margin-right: var(--spacing-md);
+}
+
+.why-point {
+  display: flex;
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-lg);
+}
+
+.why-point > div {
+  flex: 1;
+}
+
+.signup-intro {
+  font-size: var(--font-base);
+  color: var(--text-muted);
+  margin-bottom: var(--spacing-xl);
+}
+
+.signup-form {
+  max-width: 400px;
+  margin: 0 auto;
+}
+
+
+/* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -190,4 +313,33 @@ a:hover {
     animation-duration: 0s !important;
     transition-duration: 0s !important;
   }
+}
+
+/* Success / error messages */
+.signup-status {
+  margin-top: var(--spacing-lg);
+}
+
+.signup-status p {
+  margin: 0;
+  font-size: var(--font-sm);
+}
+
+.signup-status .error {
+  color: var(--error-color, #EF4444);
+}
+
+.signup-status .success {
+  color: var(--text-amber);
+}
+
+/* ARIA live region */
+[aria-live="polite"] {
+  position: relative;
+}
+
+/* Focus styles for accessibility */
+*:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }

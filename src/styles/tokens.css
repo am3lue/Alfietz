@@ -1,44 +1,48 @@
 /* Alfietz Design Tokens - African Heritage Palette */
 :root {
-  /* African Heritage Tech Palette - Mahogany (Dark Default) */
+  /* Wood palette */
   --wood-deep: #0D0805;
   --wood-walnut: #1A110A;
   --wood-polished: #2A1810;
+
+  /* Accent amber - CTAs, highlights, glow only */
   --accent-amber: #D97706;
   --accent-glow: rgba(217, 119, 6, 0.4);
-  
-  --bg-radial: radial-gradient(ellipse at top, #2A1810 0%, #0D0805 60%, #000000 100%);
-  --glass-bg: rgba(13, 8, 5, 0.8);
-  --glass-border: rgba(62, 39, 35, 0.5);
-  
+  --accent-glow-soft: rgba(217, 119, 6, 0.15);
+
+  /* Text colors */
   --text-primary: #F9F3EE;
   --text-muted: #D1BDB0;
   --text-amber: #FBBF24;
-  
-  /* Input & Element specific */
+
+  /* Input styles */
   --input-bg: #140C08;
   --input-border: #3E2723;
   --input-text: #FDE68A;
   --input-placeholder: #5A3D2B;
-  
+  --glass-border: rgba(62, 39, 35, 0.5);
+
+  /* Card styles */
   --card-bg: #140C08;
   --card-border: #2D1B11;
   --card-hover-border: rgba(184, 115, 51, 0.5);
   --card-hover-bg: #1A110A;
-  
+
+  /* Radii */
   --radius-lg: 32px;
   --radius-md: 20px;
   --radius-sm: 12px;
   --radius-full: 9999px;
-  
+
+  /* Spacing scale (4px base unit) */
   --spacing-xs: 0.5rem;
   --spacing-sm: 0.75rem;
   --spacing-md: 1rem;
   --spacing-lg: 1.5rem;
   --spacing-xl: 2rem;
   --spacing-2xl: 3rem;
-  
-  /* Fluid Typography - Quicksand scales smoothly from mobile to desktop */
+
+  /* Fluid typography - Quicksand scales smoothly from mobile to desktop */
   --font-xs: clamp(0.7rem, 0.65rem + 0.25vw, 0.75rem);
   --font-sm: clamp(0.8rem, 0.75rem + 0.25vw, 0.875rem);
   --font-base: clamp(0.9375rem, 0.9rem + 0.2vw, 1rem);
@@ -47,16 +51,12 @@
   --font-xl: clamp(1.75rem, 1.6rem + 1vw, 2.25rem);
   --font-2xl: clamp(2.25rem, 2rem + 1.5vw, 3rem);
   --font-3xl: clamp(3rem, 2.8rem + 1vw, 3.75rem);
-  
-  /* Pattern Color */
-  --pattern-color: #D97706;
-  --pattern-opacity: 0.05;
-  
-  /* Teaser & Wood Accents */
-  --wood-gradient: linear-gradient(135deg, #2A1810 0%, #1A110A 100%);
-  --accent-gold: #FBBF24;
-  
-  /* Focus ring */
+
+  /* Button / card */
+  --button-gradient: linear-gradient(135deg, var(--accent-amber) 0%, #B45309 100%);
   --focus-ring: 2px solid var(--accent-amber);
   --focus-ring-offset: 2px;
+
+  /* Section container */
+  --section-max-width: 1200px;
 }
