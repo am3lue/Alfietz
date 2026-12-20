@@ -5,6 +5,11 @@ const RATE_LIMIT_WINDOW = 3600000; // 1 hour in ms
 const RATE_LIMIT_MAX = 5;
 
 export default async (req, res) => {
+  // Check KV is configured
+  if (!process.env.KV_REST_API_URL || !process.env.KV_REST_API_TOKEN) {
+    return res.status(503).json({ error: 'Signup storage is not configured. Please contact support.' });
+  }
+
   // CORS Headers - minimal, no wildcard origin or credentials
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
