@@ -1,15 +1,14 @@
 // Early-access signup endpoint backed by Turso (libSQL).
 // Uses Turso's HTTP v2/pipeline API directly — no SDK or native dependency.
-
-import { createHash } from 'node:crypto'
+// Database stores only emails and their status: "old" (imported) or "new" (signed up).
 
 const ROLES = ['Shopper', 'Designer', 'Tailor', 'Other']
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const LIMIT = 5 // attempts per IP per hour
-const WINDOW_SECONDS = 60 * 60
+const LIMIT = 5 // attempts per IP per hour (in-memory, per serverless instance)
+const WINDOW_MS = 60 * 60 * 1000
 
-const SIGNUPS_TABLE = 'early_access_signups'
-const RATE_LIMITS_TABLE = 'early_access_rate_limits'
+const EMAILS_TABLE = 'emails'
+const submissionCache = new Map()
 
 function getConfig() {
   const rawUrl = (process.env.TURSO_URL || process.env.TURSO_DATABASE_URL || '').trim()
@@ -86,32 +85,14 @@ let schemaState = null
 
 function ensureSchema(url, token) {
   if (schemaState?.url !== url) {
-    const promise = (async () => {
-      await execute(
-        url,
-        token,
-        `CREATE TABLE IF NOT EXISTS ${SIGNUPS_TABLE} (
-          email TEXT PRIMARY KEY,
-          role TEXT NOT NULL,
-          submitted_at TEXT NOT NULL
-        )`,
-      )
-      await execute(
-        url,
-        token,
-        `CREATE TABLE IF NOT EXISTS ${RATE_LIMITS_TABLE} (
-          key TEXT PRIMARY KEY,
-          count INTEGER NOT NULL,
-          expires_at INTEGER NOT NULL
-        )`,
-      )
-      await execute(
-        url,
-        token,
-        `CREATE INDEX IF NOT EXISTS idx_${RATE_LIMITS_TABLE}_expires
-          ON ${RATE_LIMITS_TABLE} (expires_at)`,
-      )
-    })()
+    const promise = execute(
+      url,
+      token,
+      `CREATE TABLE IF NOT EXISTS ${EMAILS_TABLE} (
+        email TEXT PRIMARY KEY,
+        status TEXT NOT NULL CHECK (status IN ('old', 'new'))
+      )`,
+    )
 
     schemaState = { url, promise }
     promise.catch(() => {
@@ -122,30 +103,16 @@ function ensureSchema(url, token) {
   return schemaState.promise
 }
 
-function rateLimitKey(ip) {
-  const salt = process.env.SIGNUP_HASH_SALT || 'alfietz-signup'
-  return `signup:${createHash('sha256').update(`${salt}:${ip}`).digest('hex')}`
-}
-
-async function checkRateLimit(url, token, ip) {
-  const now = Math.floor(Date.now() / 1000)
-  const expiresAt = now + WINDOW_SECONDS
-
-  await execute(url, token, `DELETE FROM ${RATE_LIMITS_TABLE} WHERE expires_at <= ?`, [now])
-
-  const result = await execute(
-    url,
-    token,
-    `INSERT INTO ${RATE_LIMITS_TABLE} (key, count, expires_at)
-     VALUES (?, 1, ?)
-     ON CONFLICT(key) DO UPDATE SET
-       count = CASE WHEN expires_at <= ? THEN 1 ELSE count + 1 END,
-       expires_at = CASE WHEN expires_at <= ? THEN ? ELSE expires_at END
-     RETURNING count`,
-    [rateLimitKey(ip), expiresAt, now, now, expiresAt],
-  )
-
-  return Number(result.rows[0]?.count ?? 0) <= LIMIT
+function checkRateLimit(ip) {
+  const now = Date.now()
+  const recent = (submissionCache.get(ip) || []).filter((time) => now - time < WINDOW_MS)
+  if (recent.length >= LIMIT) {
+    submissionCache.set(ip, recent)
+    return false
+  }
+  recent.push(now)
+  submissionCache.set(ip, recent)
+  return true
 }
 
 export default async (req, res) => {
@@ -191,17 +158,19 @@ export default async (req, res) => {
     const forwarded = req.headers?.['x-forwarded-for']
     const ip = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0].trim() || 'unknown'
 
-    if (!(await checkRateLimit(url, token, ip))) {
+    if (!checkRateLimit(ip)) {
       return res.status(429).json({ error: 'Too many attempts. Please try again later.' })
     }
 
+    // New emails are inserted as "new". If an imported "old" email signs up again,
+    // promote it to "new". Already-"new" emails are duplicates.
     const inserted = await execute(
       url,
       token,
-      `INSERT INTO ${SIGNUPS_TABLE} (email, role, submitted_at)
-       VALUES (?, ?, ?)
-       ON CONFLICT(email) DO NOTHING`,
-      [email, role, new Date().toISOString()],
+      `INSERT INTO ${EMAILS_TABLE} (email, status) VALUES (?, 'new')
+       ON CONFLICT(email) DO UPDATE SET status = 'new'
+       WHERE ${EMAILS_TABLE}.status = 'old'`,
+      [email],
     )
 
     if (inserted.rowsAffected === 0) {
